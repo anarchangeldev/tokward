@@ -16,7 +16,8 @@ CLAUDE_MATCHER = "Read|Edit|Write|NotebookEdit|Grep|Glob|Bash"
 
 def guard_path() -> Path:
     """Installed location of the Claude Code guard hook shipped in the package."""
-    return Path(str(files("tokward") / "data" / GUARD_NAME)).resolve()
+    # Not resolved: a Homebrew install is reached through a symlink that carries no version.
+    return Path(str(files("tokward") / "data" / GUARD_NAME)).absolute()
 
 
 def claude_command() -> str:

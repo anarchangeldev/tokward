@@ -133,6 +133,13 @@ The script checks that you are on macOS, installs `uv` with Homebrew when it is 
 `uv tool install`, then starts `tok setup`. Arguments go to `tok setup`, so `sh install.sh
 --yes` accepts every setup step. `TOKWARD_SOURCE` overrides where `uv` installs from.
 
+**Homebrew:**
+
+```bash
+brew install anarchangeldev/tap/tokward
+tok setup
+```
+
 **With uv directly:**
 
 ```bash
@@ -167,7 +174,7 @@ uv tool install --editable ~/src/tokward
 **Upgrade:**
 
 ```bash
-uv tool upgrade tokward
+uv tool upgrade tokward       # or: brew upgrade tokward
 tok setup --check             # the Claude Code hook path can change; re-run 'tok setup' if ✗
 ```
 
@@ -180,7 +187,7 @@ Coming from a version that kept everything in `~/.config/tokens`? See
 tok jobs uninstall            # remove the daily launchd job
 tok status                    # note the git-helper exposes, then for each one:
 tok expose remove svc_git 1   # removes its credential.* entries from ~/.gitconfig
-uv tool uninstall tokward
+uv tool uninstall tokward     # or: brew uninstall tokward
 ```
 
 Then delete the two lines `# tokward` and `source '…/env.zsh'` from `~/.zshrc`, and the
@@ -1617,7 +1624,6 @@ Not in v1 yet, roughly in order of priority. Nothing here is a promise of a date
 - `tok status` checks that `~/.zshrc` sources `env.zsh`.
 - A TUI.
 - Linux support (clipboard, `notify-send`, systemd user timer, bash `env.zsh`).
-- Homebrew tap.
 
 Further out: `tok login` in the Claude desktop app's built-in browser, an API token from an
 OAuth endpoint through `tok login`, and Windows support.

@@ -132,6 +132,13 @@ Skript ověří, že běžíte na macOS, chybějící `uv` doinstaluje přes Hom
 `uv tool install` a pak `tok setup`. Argumenty předá `tok setup`, takže `sh install.sh --yes`
 přijme všechny kroky setupu. `TOKWARD_SOURCE` přepíše, odkud `uv` instaluje.
 
+**Homebrew:**
+
+```bash
+brew install anarchangeldev/tap/tokward
+tok setup
+```
+
 **Přímo přes uv:**
 
 ```bash
@@ -166,7 +173,7 @@ uv tool install --editable ~/src/tokward
 **Upgrade:**
 
 ```bash
-uv tool upgrade tokward
+uv tool upgrade tokward       # or: brew upgrade tokward
 tok setup --check             # the Claude Code hook path can change; re-run 'tok setup' if ✗
 ```
 
@@ -179,7 +186,7 @@ Přecházíte z verze, která měla všechno v `~/.config/tokens`? Viz
 tok jobs uninstall            # remove the daily launchd job
 tok status                    # note the git-helper exposes, then for each one:
 tok expose remove svc_git 1   # removes its credential.* entries from ~/.gitconfig
-uv tool uninstall tokward
+uv tool uninstall tokward     # or: brew uninstall tokward
 ```
 
 Pak z `~/.zshrc` smažte dva řádky `# tokward` a `source '…/env.zsh'` a z
@@ -1588,7 +1595,6 @@ Ve v1 zatím není, zhruba podle priority. Nic z toho není slib termínu.
 - `tok status` ověří, že `~/.zshrc` načítá `env.zsh`.
 - TUI.
 - Podpora Linuxu (schránka, `notify-send`, systemd user timer, `env.zsh` pro bash).
-- Homebrew tap.
 
 Dál v budoucnu: `tok login` ve vestavěném prohlížeči desktop aplikace Claude, API token
 z OAuth endpointu přes `tok login` a podpora Windows.

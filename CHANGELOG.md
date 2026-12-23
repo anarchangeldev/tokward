@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 — 2026-12-23
 
+- Install with Homebrew: `brew install anarchangeldev/tap/tokward`. The Claude Code hook keeps the
+  version-free path of such an install, so `brew upgrade` does not break the guard.
+- README: a terminal demo and a comparison with other tools.
 - Fix: `tok login` no longer fails with "the login service did not start" on a Mac with slow
   DNS; the service looked up its own host name when it started.
 - Help text and code comments no longer point at the internal design spec.
