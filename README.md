@@ -8,6 +8,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/anarchangeldev/tokward/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/anarchangeldev/tokward/tests.yml?branch=main&style=flat-square&label=tests"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-b68cff?style=flat-square"></a>
   <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fanarchangeldev%2Ftokward%2Fmain%2Fpyproject.toml&query=project.version&label=version&style=flat-square&color=4fd6ea"></a>
   <a href="https://www.python.org/"><img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white"></a>
@@ -65,6 +66,29 @@ Then one morning `git pull` fails and the hunt begins.
   can reach. You get a checklist for the rest, and any failure rolls everything back. No version
   is ever lost. Fully automatic rotation through the provider's API *(coming soon)* plugs into the
   same transaction.
+
+## How it compares
+
+|                                             | tok         | 1Password CLI | pass  | sops         | Doppler         |
+| ------------------------------------------- | ----------- | ------------- | ----- | ------------ | --------------- |
+| Knows every place a secret is used          | ✓           | –             | –     | –            | partly          |
+| Hands a secret to one command only          | ✓ `tok run` | ✓ `op run`    | –     | ✓ `exec-env` | ✓ `doppler run` |
+| Rotation rewrites every copy, with rollback | ✓           | –             | –     | –            | partly          |
+| Checks with the service that a token works  | ✓           | –             | –     | –            | –               |
+| Claude Code hook built in                   | ✓           | –             | –     | –            | –               |
+| Encrypted at rest                           | ✓ age       | ✓             | ✓ gpg | ✓            | ✓               |
+| Local, no account or server                 | ✓           | –             | ✓     | ✓            | –               |
+| Sharing in a team                           | –           | ✓             | ✓ git | ✓ git        | ✓               |
+| Platforms                                   | macOS       | all           | Unix  | all          | all             |
+| Price                                       | free        | paid          | free  | free         | free tier       |
+
+tok is not a team secrets manager and does not try to be one. It is for the tokens, keys and
+passwords on your own machine: it remembers where each one lives, hands it out without showing
+it, and gets you through a rotation without breaking half your tools. It can sit next to
+1Password or sops; reading values from 1Password is on the [Planned](#planned) list.
+
+<sub>This is how we understand these tools in December 2026. Spot a mistake? Please
+[open an issue](https://github.com/anarchangeldev/tokward/issues).</sub>
 
 ## Quickstart (60 seconds)
 

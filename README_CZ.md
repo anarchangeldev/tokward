@@ -8,6 +8,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/anarchangeldev/tokward/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/anarchangeldev/tokward/tests.yml?branch=main&style=flat-square&label=tests"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-b68cff?style=flat-square"></a>
   <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fanarchangeldev%2Ftokward%2Fmain%2Fpyproject.toml&query=project.version&label=version&style=flat-square&color=4fd6ea"></a>
   <a href="https://www.python.org/"><img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white"></a>
@@ -65,6 +66,29 @@ vyprší. Pak jednoho rána přestane fungovat `git pull` a začne pátrání.
 - **Provede rotací.** Nový token nejdřív ověří, zapíše ho všude, kam dosáhne, zbytek vypíše jako
   checklist a při chybě vrátí předchozí stav. Žádná verze se neztratí. Plně automatická rotace
   přes API poskytovatele *(připravujeme)* se zapojí do stejné transakce.
+
+## How it compares
+
+|                                             | tok         | 1Password CLI | pass   | sops         | Doppler         |
+| ------------------------------------------- | ----------- | ------------- | ------ | ------------ | --------------- |
+| Ví o každém místě, kde se tajemství používá | ✓           | –             | –      | –            | částečně        |
+| Dá tajemství jen jednomu příkazu            | ✓ `tok run` | ✓ `op run`    | –      | ✓ `exec-env` | ✓ `doppler run` |
+| Rotace přepíše všechny kopie, s rollbackem  | ✓           | –             | –      | –            | částečně        |
+| Ověří u služby, že token funguje            | ✓           | –             | –      | –            | –               |
+| Vestavěný hook pro Claude Code              | ✓           | –             | –      | –            | –               |
+| Šifrované na disku                          | ✓ age       | ✓             | ✓ gpg  | ✓            | ✓               |
+| Lokálně, bez účtu a serveru                 | ✓           | –             | ✓      | ✓            | –               |
+| Sdílení v týmu                              | –           | ✓             | ✓ git  | ✓ git        | ✓               |
+| Platformy                                   | macOS       | všechny       | Unix   | všechny      | všechny         |
+| Cena                                        | zdarma      | placený       | zdarma | zdarma       | free tier       |
+
+tok není týmový správce tajemství a nesnaží se jím být. Je pro tokeny, klíče a hesla na vašem
+vlastním počítači: pamatuje si, kde který leží, předá ho, aniž by ho ukázal, a provede vás rotací,
+aniž by půlka nástrojů přestala fungovat. Může běžet vedle 1Passwordu nebo sops; čtení hodnot
+z 1Passwordu je v seznamu [Planned](#planned).
+
+<sub>Takhle těm nástrojům rozumíme v prosinci 2026. Vidíte chybu?
+[Založte issue](https://github.com/anarchangeldev/tokward/issues).</sub>
 
 ## Quickstart (60 seconds)
 
