@@ -133,7 +133,7 @@ def _same(a: Path, b: Path) -> bool:
 
 def _is_tok_layout(root: Path) -> bool:
     """Created by tok: an old layout always has tokens.toml at its root. A directory with only
-    .tkn files (a hand-made setup from before tok, spec § 1) is not tok's to move."""
+    .tkn files (a hand-made setup from before tok) is not tok's to move."""
     return root.is_dir() and OldLayout(root).manifest.is_file()
 
 

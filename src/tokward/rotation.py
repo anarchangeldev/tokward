@@ -1,4 +1,4 @@
-"""Rotation as a transaction (spec § 8): `set`, `rotate` and `restore` share one path.
+"""Rotation as a transaction: `set`, `rotate` and `restore` share one path.
 
 Journal `journal/<name>.json` holds only names, fingerprints and archive ids, never a value.
 The candidate value lives in `staging/<name>.tkn` until activation, then in `<name>.tkn`.
@@ -183,7 +183,7 @@ class RotationOptions:
 
 
 def effective_revokes_old(spec: TokenSpec, source: str, plugin_declared: bool | None) -> bool:
-    """`set` and `restore` never revoked anything at the provider (spec § 8 step 3)."""
+    """`set` and `restore` never revoked anything at the provider."""
     if source != "rotate":
         return False
     if spec.rotate is not None and spec.rotate.revokes_old is not None:

@@ -1,4 +1,4 @@
-"""The `tok` command line (spec § 5).
+"""The `tok` command line.
 
 Output rules: only `tok get` (stdout) and `tok copy` (clipboard) ever hand out a token value.
 Every other output, every error and every audit record is value-free; error text additionally
@@ -840,7 +840,7 @@ def set_(
     resume: _Resume = False,
     abort: _Abort = False,
 ) -> None:
-    """Replace the value with one entered by hand (a rotation, spec § 8)."""
+    """Replace the value with one entered by hand (a rotation)."""
     _exclusive(from_clipboard=from_clipboard, stdin=stdin, from_file=from_file is not None)
     if (resume or abort) and (from_clipboard or stdin or from_file is not None):
         raise CliError("--resume/--abort take no new value")
@@ -895,7 +895,7 @@ def restore(
     resume: _Resume = False,
     abort: _Abort = False,
 ) -> None:
-    """Make an archived version active again (a rotation, spec § 8)."""
+    """Make an archived version active again (a rotation)."""
     ctx = _ctx()
     spec = _spec(ctx, name)
     ref = version
@@ -1741,7 +1741,7 @@ def run(
             raise CliError(f"invalid environment variable name for {name}")
         env[var] = _read_for(ctx, name, authz.Action.RUN)
         handed_out.append((name, ctx.fingerprint(name, env[var])))
-    command = Path(cmd[0]).name  # the command only, never its arguments (spec § 10)
+    command = Path(cmd[0]).name  # the command only, never its arguments
     for name, fp in handed_out:
         ctx.audit.append("run", token=name, fingerprint=fp, details={"command": command})
     mode = ctx.settings.run_mask  # "on" always masks, "off" never, "tty-auto" off a terminal

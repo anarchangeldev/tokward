@@ -192,11 +192,9 @@ Starší verze měly všechno naplocho v `~/.config/tokens`. Teď je výchozí `
 verzovat a generované soubory lze zahodit.
 
 **Automaticky se migruje jen adresář, který vytvořil tok**: ten s `tokens.toml` v kořeni.
-Ručně udělaný `~/.config/tokens` (pár souborů `.tkn` a vlastní helper skript, jako ve
-specifikaci § 1) zůstane přesně, jak je; `tok setup` vypíše „found tokens not managed by tok
+Ručně udělaný `~/.config/tokens` (pár souborů `.tkn` a vlastní helper skript) zůstane přesně, jak je; `tok setup` vypíše „found tokens not managed by tok
 in …; import them by hand“. Takové tokeny převezměte ručně přes `tok add NAME` (vložit
-hodnotu) a `tok expose add`, pak na tok nasměrujte git a shell a staré soubory vyřaďte sami
-(specifikace § 13, „Migrace“).
+hodnotu) a `tok expose add`, pak na tok nasměrujte git a shell a staré soubory vyřaďte sami.
 
 ```bash
 uv tool upgrade tokward

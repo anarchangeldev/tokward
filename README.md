@@ -194,11 +194,9 @@ Older versions kept everything flat in `~/.config/tokens`. Now `TOK_HOME` defaul
 configuration can be versioned, and generated files can be thrown away.
 
 **Only a directory created by tok migrates automatically**: one with `tokens.toml` at its
-root. A hand-made `~/.config/tokens` (a few `.tkn` files and your own helper script, as in
-spec § 1) is left exactly as it is; `tok setup` shows "found tokens not managed by tok in …;
+root. A hand-made `~/.config/tokens` (a few `.tkn` files and your own helper script) is left exactly as it is; `tok setup` shows "found tokens not managed by tok in …;
 import them by hand". Import those tokens with `tok add NAME` (paste the value) and
-`tok expose add`, then point git and your shell at tok and retire the old files yourself
-(spec § 13, "Migration").
+`tok expose add`, then point git and your shell at tok and retire the old files yourself.
 
 ```bash
 uv tool upgrade tokward

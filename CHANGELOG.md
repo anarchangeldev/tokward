@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Help text and code comments no longer point at the internal design spec.
+
 ## 1.1.0 — 2026-12-23
 
 - Public release prep: Apache-2.0 license (`LICENSE`, `NOTICE`), `SECURITY.md`, a README banner and badges, install from the public

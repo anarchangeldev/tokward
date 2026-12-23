@@ -1,4 +1,4 @@
-"""Single entry point for every read or write of a token value (spec § 11).
+"""Single entry point for every read or write of a token value.
 
 Callers must use `authz.authorize(...)` through the module so tests and future
 clearance passes can patch it. It is pure: it writes no audit; commands do.

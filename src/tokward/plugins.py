@@ -1,6 +1,6 @@
 """Plugin runner: resolves and executes check/expose/notify/rotate plugins.
 
-Contract (spec § 7): a plugin is an executable called as `<plugin> <op>`. Arguments arrive
+Contract: a plugin is an executable called as `<plugin> <op>`. Arguments arrive
 as TOK_* environment variables; a token value arrives on stdin only, never in argv or env.
 The plugin answers with a JSON object on stdout and an exit code (0 ok, 1 negative, 2 error).
 """
