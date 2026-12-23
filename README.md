@@ -36,15 +36,12 @@ Then one morning `git pull` fails and the hunt begins.
 
 **tokward remembers for you, and hands out access deliberately.**
 
-```mermaid
-flowchart LR
-  V[("tok vault<br/>sealed with age")]
-  V -->|credential helper| G[git]
-  V -->|env.zsh| S[your shell]
-  V -->|"tok run, one process"| C[any command]
-  V -->|"uses it, never sees it"| A[AI agent]
-  V -->|"tracked, rotated"| F[config files]
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/flow-en-dark.svg">
+    <img alt="Where tok hands a token out: git, your shell, any command, an AI agent, config files" src="assets/flow-en-light.svg" width="100%">
+  </picture>
+</p>
 
 - **It knows where things are.** For each credential it keeps a map of every place it's used:
   git, shell, config files, and manual places like an IDE dialog. `tok status` shows them all and

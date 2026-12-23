@@ -37,15 +37,12 @@ vyprší. Pak jednoho rána přestane fungovat `git pull` a začne pátrání.
 **tokward si to pamatuje za vás a přístupy rozdává s rozmyslem.**
 
 
-```mermaid
-flowchart LR
-  V[("trezor toku<br/>zapečetěný přes age")]
-  V -->|credential helper| G[git]
-  V -->|env.zsh| S[váš shell]
-  V -->|"tok run, jeden proces"| C[jakýkoli příkaz]
-  V -->|"použije, neuvidí"| A[AI agent]
-  V -->|"hlídané, rotované"| F[konfiguráky]
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/flow-cz-dark.svg">
+    <img alt="Kam tok token předává: git, shell, jakýkoli příkaz, AI agent, konfiguráky" src="assets/flow-cz-light.svg" width="100%">
+  </picture>
+</p>
 - **Ví, kde co je.** Ke každému přístupu vede mapu míst, kde se používá: git, shell, konfigurační
   soubory i ruční místa jako dialog v IDE. `tok status` ukáže všechna i s tím, jestli mají
   aktuální verzi.
