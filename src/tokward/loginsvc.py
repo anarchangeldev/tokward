@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 
 PREFIX = "/__tok_login/"
 MAX_REFUSALS = 5
@@ -138,6 +139,12 @@ class LoginServer(ThreadingHTTPServer):
         self.reason = ""
         self._lock = threading.Lock()
         self._refusals = 0
+
+    def server_bind(self) -> None:
+        """Bind without HTTPServer's DNS lookup of the host name: nothing here uses the name,
+        and on a Mac with slow DNS the lookup outlasts the start timeout and the deadline."""
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", self.server_address[1]
 
     def _finish(self, reason: str) -> None:
         """Under the lock: the first reason wins."""

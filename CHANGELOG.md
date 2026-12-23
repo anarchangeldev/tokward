@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix: `tok login` no longer fails with "the login service did not start" on a Mac with slow
+  DNS; the service looked up its own host name when it started.
 - Help text and code comments no longer point at the internal design spec.
 
 ## 1.1.0 — 2026-12-23

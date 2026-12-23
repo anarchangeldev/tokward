@@ -203,3 +203,14 @@ def test_popup_fill_is_single_use(server):
     srv.thread.join(5)
     with pytest.raises(urllib.error.URLError):
         request(srv, "popup-fill", body={"code": CODE, "origin": ORIGIN}, origin=own)
+
+
+def test_start_does_not_look_up_the_host_name(server, monkeypatch):
+    """HTTPServer asks DNS for its own name when it binds; on a Mac with slow DNS that takes
+    longer than the CLI waits for the service."""
+    def lookup(*_):
+        raise AssertionError("the service looked up its host name")
+
+    monkeypatch.setattr("socket.getfqdn", lookup)
+    srv = server()
+    assert request(srv, "fill", body={"code": CODE})[0] == 200
