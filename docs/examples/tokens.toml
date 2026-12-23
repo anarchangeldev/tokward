@@ -1,0 +1,64 @@
+# Example tokward manifest: $TOK_HOME/config/tokens.toml (default ~/.tokward/config/tokens.toml).
+#
+# The manifest holds no token values; it is safe to read, back up and version.
+# `tok add` and `tok expose add` edit it for you and keep your comments and ordering.
+# Every key is described in the README, section "Manifest reference".
+
+# ---------------------------------------------------------------------------------------
+# A git hosting token, also used by a shell variable, a config file and an IDE setting.
+# ---------------------------------------------------------------------------------------
+[tokens.svc_git]
+description = "Git hosting token, scopes: repo read/write"
+provider    = "example.test"
+clearance   = "D"                          # v1 supports only "D"
+check       = { plugin = "git-ls-remote", url = "https://git.example.test/team/app.git" }
+rotate      = { plugin = "manual", revokes_old = false, hint = "https://git.example.test/settings/tokens" }
+expires     = 2027-05-01                   # used when the check cannot tell the expiry
+warn_days   = [14, 7, 3, 1]                # the default
+
+# Live: git asks git-credential-tok, which reads svc_git.tkn on every use.
+[[tokens.svc_git.expose]]
+plugin   = "git-helper"
+host     = "git.example.test"
+username = "x-token-auth"
+
+# Live at shell start: env.zsh exports SVC_GIT_TOKEN (outside agent sessions).
+[[tokens.svc_git.expose]]
+plugin = "env-file"
+var    = "SVC_GIT_TOKEN"
+
+# Manual: a place tok cannot reach; after a rotation it shows up in the checklist.
+[[tokens.svc_git.expose]]
+plugin = "manual-note"
+where  = "IDE > Settings > Version Control > git.example.test"
+
+# ---------------------------------------------------------------------------------------
+# An API token checked over HTTP, copied into a config file that cannot read env variables.
+# ---------------------------------------------------------------------------------------
+[tokens.svc_api]
+description = "Example API token for the reporting job"
+check       = { plugin = "http-status", url = "https://api.example.test/v1/me", timeout = 15 }
+
+# Copy: tok renders templates/app-config.ini (with "{{ token }}") into the target and
+# rewrites it on every rotation. Each write backs the target up to state/backups/.
+[[tokens.svc_api.expose]]
+plugin = "template"
+source = "app-config.ini"
+target = "~/.config/example-app/config.ini"
+
+# Live: a script that reads ~/.tokward/vault/svc_api.tkn itself.
+[[tokens.svc_api.expose]]
+plugin = "file-ref"
+path   = "~/bin/nightly-report.sh"
+note   = "nightly report"
+
+# ---------------------------------------------------------------------------------------
+# A token checked by your own plugin (see docs/examples/plugins/check/my-api).
+# ---------------------------------------------------------------------------------------
+[tokens.svc_ci]
+description = "CI server API token"
+check       = { plugin = "my-api", url = "https://ci.example.test/me" }
+warn_days   = [30, 7]
+
+# Global settings ([notify], [agents], defaults) live in settings.toml next to this file:
+# see docs/examples/settings.toml.

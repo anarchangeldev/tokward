@@ -1,0 +1,31 @@
+[project]
+name = "tokward"
+version = "1.0.5"
+description = "Keep each secret token in one file and track where it is used."
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Lukáš Petráček" }]
+dependencies = ["typer", "tomlkit", "pyrage"]
+
+[project.urls]
+Homepage = "https://github.com/anarchangeldev/tokward"
+Issues = "https://github.com/anarchangeldev/tokward/issues"
+
+[project.scripts]
+tok = "tokward.cli:app"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tokward"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: builds or installs the package with uv (runs in the full suite)",
+           "keychain: uses a throwaway macOS keychain through the security CLI"]

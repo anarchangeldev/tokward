@@ -1,0 +1,29 @@
+# Example tokward settings: $TOK_HOME/config/settings.toml (default ~/.tokward/config/settings.toml).
+# Every key is optional; a missing file means exactly these defaults (except [[notify]] below,
+# whose default is a single "macos" entry). Never put a token value here.
+
+[defaults]
+warn_days = [14, 7, 3, 1]       # days before expiry to warn, for tokens without their own
+plugin_timeout = 30             # seconds, for plugin tables without their own timeout
+clipboard_clear_seconds = 30    # tok copy clears the clipboard after this many seconds
+
+[jobs]
+hour = 9                        # when the daily job runs; 'tok setup' reinstalls it on a change
+minute = 0
+unverifiable_after_days = 3     # calendar days of "cannot verify" before a notice
+
+[run]
+mask = "tty-auto"               # tok run: "on" always masks, "off" never, "tty-auto" off a terminal
+
+# Environment variables that mark an agent session, and the actor name recorded for it.
+# env.zsh exports no tokens when one of them is set.
+[agents]
+env_markers = { CLAUDECODE = "claude" }
+
+# Where the daily job sends its notices.
+[[notify]]
+plugin = "macos"
+
+[[notify]]
+plugin  = "command"
+command = "sh -c '{ cat; echo; } >> ~/.tokward/var/notices.jsonl'"

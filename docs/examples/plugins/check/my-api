@@ -1,0 +1,42 @@
+#!/bin/sh
+# Example tokward check plugin "my-api": is the token accepted by an HTTP API?
+#
+# Install: copy to $TOK_HOME/config/plugins/check/my-api (default ~/.tokward/config/plugins/check/),
+# chmod +x, and point a token at it in tokens.toml:
+#
+#   check = { plugin = "my-api", url = "https://api.example.test/v1/me" }
+#
+# Contract (tokward README, "Writing plugins"):
+#   argv[1]       the operation; a check plugin only answers "check"
+#   TOK_ARG_URL   the manifest key "url" (every key arrives as TOK_ARG_<KEY>)
+#   stdin         the token value, and nothing else; never put it in argv or env
+#   stdout        one JSON object: {"valid": bool, "message": str, "expires": "YYYY-MM-DD"?}
+#   exit code     0 valid, 1 invalid, 2 cannot tell (network down, VPN off, bad config)
+#
+# Never print the token, not even in an error message.
+set -u
+
+reply() {  # reply EXIT JSON
+    printf '%s\n' "$2"
+    exit "$1"
+}
+
+[ "${1:-}" = check ] || reply 2 '{"message": "unsupported operation"}'
+url=${TOK_ARG_URL:-}
+[ -n "$url" ] || reply 2 '{"message": "missing argument: url"}'
+command -v curl >/dev/null 2>&1 || reply 2 '{"message": "curl not found"}'
+
+token=$(cat)
+
+# The header goes to curl on its stdin (-H @-), so the token never shows up in `ps`.
+# printf is a shell builtin: no process with the token in its argv is started.
+code=$(printf 'Authorization: Bearer %s\n' "$token" |
+    curl --silent --output /dev/null --write-out '%{http_code}' \
+        --max-time 20 --header @- "$url" 2>/dev/null) || code=000
+
+case $code in
+    200) reply 0 "{\"valid\": true, \"message\": \"HTTP $code\"}" ;;
+    401 | 403) reply 1 "{\"valid\": false, \"message\": \"HTTP $code\"}" ;;
+    000) reply 2 '{"message": "request failed (network, VPN or DNS)"}' ;;
+    *) reply 2 "{\"message\": \"unexpected HTTP $code\"}" ;;
+esac

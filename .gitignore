@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+.superpowers/
+
+# Private dev notes (roadmap, plans, handoffs) — kept locally, never published
+private/
