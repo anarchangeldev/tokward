@@ -183,7 +183,8 @@ def test_main_prints_port_then_serves(tmp_path):
     srv = Srv()
     srv.port = port
     status, _, body = request(srv, "fill", body={"code": CODE})
-    assert status == 200 and json.loads(body)["username"] == "bot"
+    assert status == 200, body
+    assert json.loads(body)["username"] == "bot"
     assert proc.wait(5) == 0
 
 
