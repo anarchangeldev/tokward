@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2 — 2026-12-23
+
+- Fix: with a Homebrew install, the Claude Code hook and the git helper of an encrypted vault
+  still named the version directory that `brew upgrade` deletes; they now go through `opt`.
+
 ## 1.1.1 — 2026-12-23
 
 - Install with Homebrew: `brew install anarchangeldev/tap/tokward`. The Claude Code hook keeps the
