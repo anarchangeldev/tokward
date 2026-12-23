@@ -43,6 +43,7 @@ vyprší. Pak jednoho rána přestane fungovat `git pull` a začne pátrání.
     <img alt="Kam tok token předává: git, shell, jakýkoli příkaz, AI agent, konfiguráky" src="assets/flow-cz-light.svg" width="100%">
   </picture>
 </p>
+
 - **Ví, kde co je.** Ke každému přístupu vede mapu míst, kde se používá: git, shell, konfigurační
   soubory i ruční místa jako dialog v IDE. `tok status` ukáže všechna i s tím, jestli mají
   aktuální verzi.
