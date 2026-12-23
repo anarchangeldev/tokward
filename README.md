@@ -29,6 +29,8 @@ value only when they need it, and only for that process.
 
 macOS only for now. Python 3.12+, installed with `uv`.
 
+<p align="center"><img alt="Demo: tok add, tok run, tok list and tok audit in a terminal" src="assets/demo.gif" width="100%"></p>
+
 ## What & why
 
 Every token, password or key lives somewhere: your git config, your `.zshrc`, a tool's config, a

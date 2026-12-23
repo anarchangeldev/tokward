@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stand-in for the GitHub CLI in the demo: proves it got a token without printing it.
+printf '#42  Add rotation checklist   feature/rotate\n#41  Fix flaky check           fix/check\n'
+printf '(gh saw a %s-character token)\n' "${#GH_TOKEN}"

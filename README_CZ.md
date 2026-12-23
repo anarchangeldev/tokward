@@ -29,6 +29,8 @@ a AI agenti dostanou hodnotu jen ve chvíli, kdy ji potřebují, a jen pro svůj
 
 Zatím jen macOS. Python 3.12+, instalace přes `uv`.
 
+<p align="center"><img alt="Ukázka: tok add, tok run, tok list a tok audit v terminálu" src="assets/demo.gif" width="100%"></p>
+
 ## What & why
 
 Každý token, heslo nebo klíč někde žije: v git konfiguraci, v `.zshrc`, v konfiguráku nástroje,
