@@ -1551,4 +1551,5 @@ Jména **tokward** a **tok** licence nepokrývá (článek 6 k nim nedává žá
 upravená verze, kterou zveřejníte, potřebuje vlastní jméno.
 
 Chyby a nápady pište do GitHub issues. Před pull requestem založte issue, ať se na změně
-nejdřív domluvíme; příspěvky jsou taky pod Apache-2.0.
+nejdřív domluvíme; příspěvky jsou taky pod Apache-2.0. Bezpečnostní chyby hlaste soukromě,
+ne do issues: viz [SECURITY.md](SECURITY.md).

@@ -1582,3 +1582,4 @@ grants no rights to them): a modified version you publish needs its own name.
 
 Bug reports and ideas are welcome as GitHub issues. Before a pull request, open an issue
 so we can agree on the change first; contributions are licensed under Apache-2.0 too.
+Security issues go privately, not to issues: see [SECURITY.md](SECURITY.md).
