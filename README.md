@@ -71,25 +71,33 @@ Then one morning `git pull` fails and the hunt begins.
 
 ## How it compares
 
-|                                             | tok         | 1Password CLI | pass  | sops         | Doppler         |
-| ------------------------------------------- | ----------- | ------------- | ----- | ------------ | --------------- |
-| Knows every place a secret is used          | ✓           | –             | –     | –            | partly          |
-| Hands a secret to one command only          | ✓ `tok run` | ✓ `op run`    | –     | ✓ `exec-env` | ✓ `doppler run` |
-| Rotation rewrites every copy, with rollback | ✓           | –             | –     | –            | partly          |
-| Checks with the service that a token works  | ✓           | –             | –     | –            | –               |
-| Claude Code hook built in                   | ✓           | –             | –     | –            | –               |
-| Encrypted at rest                           | ✓ age       | ✓             | ✓ gpg | ✓            | ✓               |
-| Local, no account or server                 | ✓           | –             | ✓     | ✓            | –               |
-| Sharing in a team                           | –           | ✓             | ✓ git | ✓ git        | ✓               |
-| Platforms                                   | macOS       | all           | Unix  | all          | all             |
-| Price                                       | free        | paid          | free  | free         | free tier       |
+|                                                     | tok           | 1Password CLI | pass  | sops         | Doppler         |
+| --------------------------------------------------- | ------------- | ------------- | ----- | ------------ | --------------- |
+| Tracks which files and tools use a secret           | ✓             | –             | –     | –            | partly          |
+| Runs a command with secrets only in its environment | ✓ `tok run`   | ✓ `op run`    | –     | ✓ `exec-env` | ✓ `doppler run` |
+| Rotates the value at the provider                   | –             | –             | –     | –            | some services   |
+| Updates copies after a rotation, with rollback      | ✓             | –             | –     | –            | partly          |
+| On-demand check that a token still works            | ✓             | –             | –     | –            | –               |
+| Claude Code hook against reading secrets            | ✓             | –             | –     | –            | –               |
+| Signs an AI agent in to a website, password unseen  | ✓ `tok login` | ✓             | –     | –            | –               |
+| Log of who used a secret                            | ✓ local       | ✓             | –     | optional     | ✓               |
+| Encrypted at rest                                   | ✓ age         | ✓             | ✓ gpg | ✓            | ✓               |
+| Works without an account or server                  | ✓             | –             | ✓     | ✓            | –               |
+| Sharing in a team                                   | –             | ✓             | ✓ git | ✓ git        | ✓               |
+| Platforms                                           | macOS         | all           | Unix  | all          | all             |
+| Price                                               | free          | paid          | free  | free         | free tier       |
+
+1Password has its own [Claude Code hook](https://github.com/1Password/agent-hooks), for another job:
+it checks that mounted `.env` files are in place before a command runs. It also warns before an
+item expires and has an SSH agent. Doppler has an MCP server, and `sops rotate` renews the key of
+the encrypted file, not the secret in it.
 
 tok is not a team secrets manager and does not try to be one. It is for the tokens, keys and
 passwords on your own machine: it remembers where each one lives, hands it out without showing
 it, and gets you through a rotation without breaking half your tools. It can sit next to
 1Password or sops; reading values from 1Password is on the [Planned](#planned) list.
 
-<sub>This is how we understand these tools in December 2026. Spot a mistake? Please
+<sub>Checked against the vendors' documentation in December 2026; – means we found nothing there. Spot a mistake? Please
 [open an issue](https://github.com/anarchangeldev/tokward/issues).</sub>
 
 ## Quickstart (60 seconds)
@@ -1592,19 +1600,20 @@ plain `sh`. New shells keep their variables: `env.zsh` is plain `zsh`. Reinstall
 
 ## Planned
 
-Not in v1 yet, roughly in order of priority. Nothing here is a promise of a date.
+Not there yet, roughly in order of priority. Nothing here is a promise of a date.
 
+- **Export, import and backup.** The whole tok home in one file encrypted with `age`, to move
+  to another Mac or to survive losing this one.
 - **GUI app integration.** Apps started from the Dock and launchd services (desktop apps,
   MCP servers) do not read `~/.zshrc`. A `launchd-env` expose would hand them the token
   through `launchctl setenv`, rewrite it on every rotation and remind you to restart the app.
 - **The `file` kind.** Bytes stored unchanged (binary-safe), next to `token`, `password` and
   `ssh-key`. An SSH check plugin (an `ssh -T` probe) is also planned.
-- **Login metadata.** Account and login URL or host as non-secret fields next to the secret.
-  `tok show` displays them and `tok run` can pass the username in the environment.
-- **Access control (clearance).** Today every token is readable by every process you run.
-  The plan is access classes, from the lowest to the most sensitive, where a higher class
-  sees the lower ones:
-  - every class above the lowest is encrypted (`age`), so a plain file read gets nothing;
+- **The username next to the secret.** `tok show` already shows the account you keep in `meta`;
+  `tok run` should be able to pass it to the command too.
+- **Access control (clearance).** Values are encrypted on disk, but any program you run can
+  still ask tok for any of them. The plan is access classes, from the lowest to the most
+  sensitive, where a higher class sees the lower ones:
   - a holder (you, an agent, a script) reads a class only with a pass, and passes are
     issued, listed, renewed and revoked separately (`tok pass …`);
   - a class unlocks through `unlock` plugins: Touch ID, password, keyfile, YubiKey;

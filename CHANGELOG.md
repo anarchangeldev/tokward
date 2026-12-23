@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- README: the comparison is checked against the vendors' documentation, and the Planned list is
+  up to date.
+
 ## 1.1.2 — 2026-12-23
 
 - Fix: with a Homebrew install, the Claude Code hook and the git helper of an encrypted vault

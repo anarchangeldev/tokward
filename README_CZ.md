@@ -71,25 +71,33 @@ vyprší. Pak jednoho rána přestane fungovat `git pull` a začne pátrání.
 
 ## How it compares
 
-|                                             | tok         | 1Password CLI | pass   | sops         | Doppler         |
-| ------------------------------------------- | ----------- | ------------- | ------ | ------------ | --------------- |
-| Ví o každém místě, kde se tajemství používá | ✓           | –             | –      | –            | částečně        |
-| Dá tajemství jen jednomu příkazu            | ✓ `tok run` | ✓ `op run`    | –      | ✓ `exec-env` | ✓ `doppler run` |
-| Rotace přepíše všechny kopie, s rollbackem  | ✓           | –             | –      | –            | částečně        |
-| Ověří u služby, že token funguje            | ✓           | –             | –      | –            | –               |
-| Vestavěný hook pro Claude Code              | ✓           | –             | –      | –            | –               |
-| Šifrované na disku                          | ✓ age       | ✓             | ✓ gpg  | ✓            | ✓               |
-| Lokálně, bez účtu a serveru                 | ✓           | –             | ✓      | ✓            | –               |
-| Sdílení v týmu                              | –           | ✓             | ✓ git  | ✓ git        | ✓               |
-| Platformy                                   | macOS       | všechny       | Unix   | všechny      | všechny         |
-| Cena                                        | zdarma      | placený       | zdarma | zdarma       | free tier       |
+|                                                       | tok           | 1Password CLI | pass   | sops         | Doppler         |
+| ----------------------------------------------------- | ------------- | ------------- | ------ | ------------ | --------------- |
+| Sleduje, které soubory a nástroje tajemství používají | ✓             | –             | –      | –            | částečně        |
+| Spustí příkaz s tajemstvím jen v jeho prostředí       | ✓ `tok run`   | ✓ `op run`    | –      | ✓ `exec-env` | ✓ `doppler run` |
+| Vymění hodnotu u poskytovatele                        | –             | –             | –      | –            | některé služby  |
+| Po rotaci přepíše kopie, s rollbackem                 | ✓             | –             | –      | –            | částečně        |
+| Na požádání ověří, že token funguje                   | ✓             | –             | –      | –            | –               |
+| Hook pro Claude Code proti čtení tajemství            | ✓             | –             | –      | –            | –               |
+| Přihlásí AI agenta na web, heslo neuvidí              | ✓ `tok login` | ✓             | –      | –            | –               |
+| Záznam, kdo tajemství použil                          | ✓ lokální     | ✓             | –      | volitelně    | ✓               |
+| Šifrované na disku                                    | ✓ age         | ✓             | ✓ gpg  | ✓            | ✓               |
+| Funguje bez účtu a serveru                            | ✓             | –             | ✓      | ✓            | –               |
+| Sdílení v týmu                                        | –             | ✓             | ✓ git  | ✓ git        | ✓               |
+| Platformy                                             | macOS         | všechny       | Unix   | všechny      | všechny         |
+| Cena                                                  | zdarma        | placený       | zdarma | zdarma       | free tier       |
+
+1Password má vlastní [hook pro Claude Code](https://github.com/1Password/agent-hooks), ale na něco jiného:
+před spuštěním příkazu kontroluje, že jsou připojené soubory `.env` na místě. Umí taky upozornit,
+než položka vyprší, a má SSH agenta. Doppler má MCP server a `sops rotate` mění klíč zašifrovaného
+souboru, ne tajemství v něm.
 
 tok není týmový správce tajemství a nesnaží se jím být. Je pro tokeny, klíče a hesla na vašem
 vlastním počítači: pamatuje si, kde který leží, předá ho, aniž by ho ukázal, a provede vás rotací,
 aniž by půlka nástrojů přestala fungovat. Může běžet vedle 1Passwordu nebo sops; čtení hodnot
-z 1Passwordu je v seznamu [Planned](#planned).
+z 1Passwordu je v seznamu [Plánováno](#plánováno).
 
-<sub>Takhle těm nástrojům rozumíme v prosinci 2026. Vidíte chybu?
+<sub>Ověřeno v dokumentaci výrobců v prosinci 2026; – znamená, že jsme tam nic nenašli. Vidíte chybu?
 [Založte issue](https://github.com/anarchangeldev/tokward/issues).</sub>
 
 ## Quickstart (60 seconds)
@@ -1565,18 +1573,20 @@ hodnotu aktivuje tak jako tak a varuje.
 
 ## Plánováno
 
-Ve v1 zatím není, zhruba podle priority. Nic z toho není slib termínu.
+Zatím není hotové, zhruba podle priority. Nic z toho není slib termínu.
 
+- **Export, import a záloha.** Celý tok home v jednom souboru zašifrovaném přes `age`,
+  na přesun na jiný Mac nebo pro případ, že o tenhle přijdete.
 - **Integrace GUI aplikací.** Aplikace spuštěné z Docku a služby launchd (desktopové aplikace,
   MCP servery) `~/.zshrc` nečtou. Expose `launchd-env` by jim předal token přes
   `launchctl setenv`, při každé rotaci ho přepsal a připomněl restart aplikace.
 - **Druh `file`.** Beze změny uložené bajty (binárně bezpečně) vedle `token`, `password`
   a `ssh-key`. Plánovaný je i SSH check plugin (sonda `ssh -T`).
-- **Přihlašovací metadata.** Účet a přihlašovací URL nebo host jako netajná pole vedle
-  tajemství. `tok show` je zobrazí a `tok run` umí předat uživatelské jméno v prostředí.
-- **Řízení přístupu (clearance).** Dnes může každý token přečíst každý proces, který spustíte.
-  Plán jsou třídy přístupu od nejnižší po nejcitlivější, kde vyšší třída vidí nižší:
-  - každá třída nad nejnižší je šifrovaná (`age`), takže prosté čtení souboru nic nedá;
+- **Uživatelské jméno vedle tajemství.** `tok show` už účet uložený v `meta` ukazuje;
+  `tok run` by ho měl umět předat i příkazu.
+- **Řízení přístupu (clearance).** Hodnoty jsou na disku zašifrované, ale kterýkoli program,
+  který spustíte, si o ně může toku říct. Plán jsou třídy přístupu od nejnižší po
+  nejcitlivější, kde vyšší třída vidí nižší:
   - držitel (vy, agent, skript) čte třídu jen s propustkou; propustky se vydávají,
     vypisují, obnovují a odvolávají zvlášť (`tok pass …`);
   - třída se odemyká přes `unlock` pluginy: Touch ID, heslo, keyfile, YubiKey;
