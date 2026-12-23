@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 — 2026-12-23
 
 - Public release prep: Apache-2.0 license (`LICENSE`, `NOTICE`), `SECURITY.md`, a README banner and badges, install from the public
   HTTPS repo, examples and tests use neutral hosts, design notes moved out of the repo.
