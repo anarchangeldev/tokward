@@ -31,6 +31,7 @@ _KEYS: dict[str, set[str]] = {
     "defaults": {"warn_days", "plugin_timeout", "clipboard_clear_seconds"},
     "jobs": {"hour", "minute", "unverifiable_after_days"},
     "run": {"mask"},
+    "backup": {"dir", "keep"},
     "agents": {"env_markers"},
     "clearance": {"enforce"},
 }
@@ -60,6 +61,8 @@ class Settings:
     jobs_minute: int = 0
     unverifiable_after_days: int = 3  # calendar days, so a daily job fires on the third day
     run_mask: str = "tty-auto"
+    backup_dir: str | None = None  # None: the daily job makes no backup
+    backup_keep: int = 14
     notify: list[PluginRef] = field(default_factory=lambda: [PluginRef("macos", {})])
     agent_markers: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_MARKERS))
     formats: dict[str, str] = field(default_factory=dict)  # [formats]: name -> template
@@ -186,6 +189,14 @@ class _Parser:
                 raise self.fail(f"mask must be one of {', '.join(map(repr, RUN_MASKS))}",
                                 "run", "mask")
             s.run_mask = run["mask"]
+        backup = self.table("backup")
+        if "dir" in backup:
+            folder = backup["dir"]
+            if not isinstance(folder, str) or not folder.startswith(("/", "~/")):
+                raise self.fail("dir must be an absolute path or start with ~/", "backup", "dir")
+            s.backup_dir = folder
+        if "keep" in backup:
+            s.backup_keep = self.int_in("backup", "keep", backup["keep"], 1, None)
         if "notify" in self.raw:
             s.notify = self.notify(self.raw["notify"], s.plugin_timeout)
             s.notify_set = True

@@ -86,13 +86,13 @@ def _last_line(path: Path) -> bytes | None:
 class AuditLog:
     def __init__(self, path: Path):
         self.path = path
-        self._lock_path = path.with_name(path.name + ".lock")
+        self.lock_path = path.with_name(path.name + ".lock")
 
     def append(self, action: str, *, token: str | None = None, fingerprint: str | None = None,
                result: str = "ok", details: dict | None = None,
                actor: str | None = None) -> dict:
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        with get_system().file_lock(self._lock_path):
+        with get_system().file_lock(self.lock_path):
             last = _last_line(self.path)
             if last is None:
                 prev = GENESIS

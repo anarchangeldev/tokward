@@ -15,6 +15,7 @@ VAULT_CALL = ("the vault key is the user's business: run this in your own termin
               "agent session")
 
 
+BACKUP_CALL = ("where backups go is the user's call; give them the exact command")
 UNSEAL_CALL = ("turning a sealed token plain is the user's call; give them the exact command")
 LOGIN_SETUP_CALL = ("where an agent may sign in is the user's call; give them the exact "
                     "command")

@@ -43,6 +43,8 @@ new Mac or after the item was lost, and writes `vault/.recipient` back if that w
 be opened. A password needs the key even to be added (its fingerprint key is sealed). `tok vault
 decrypt PATH` prints one sealed file, e.g. a template backup.
 
+The passphrase also opens your backups (tok explain backup).
+
 `tok vault sync` brings every file to its storage. tok runs it for a token by itself when
 its `storage` or exposes change; run it after changing `clearance.enforce`. It is safe to
 run again after an interruption; `--dry-run` only lists.

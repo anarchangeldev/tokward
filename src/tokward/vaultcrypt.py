@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import time
 from pathlib import Path
 from collections.abc import Iterator
 from typing import Protocol
@@ -145,6 +146,9 @@ def init(home: TokHome) -> str:
     if keystore().get(account(home)) != secret:
         keystore().delete(account(home))
         raise OSError("the vault key did not reach the Keychain; nothing was sealed")
+    if home.recovery_file.exists():  # it holds an older key: a backup locked with it never opens
+        home.recovery_file.rename(home.recovery_file.with_name(
+            f"{home.recovery_file.name}.old-{int(time.time())}"))
     write_recipient(home, identity)
     _identities[account(home)] = identity
     return secret
@@ -160,7 +164,7 @@ def sealed_files(home: TokHome) -> Iterator[Path]:
     if not home.vault_dir.is_dir():
         return
     for f in home.vault_dir.rglob("*"):
-        if f == home.recovery_file:
+        if f.name.startswith(home.recovery_file.name):
             continue  # sealed with a passphrase, not with the vault key
         if f.is_file() and not f.is_symlink():
             try:

@@ -57,6 +57,11 @@ class TokHome:
     def var_dir(self) -> Path:
         return self.root / "var"
 
+    def part(self, name: str) -> Path:
+        """A top-level directory by its name: what a backup walks and an import moves."""
+        return {"config": self.config_dir, "vault": self.vault_dir,
+                "generated": self.generated_dir, "var": self.var_dir}[name]
+
     # ---- config/ --------------------------------------------------------------------------
 
     @property

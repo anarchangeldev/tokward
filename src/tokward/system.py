@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import fcntl
 import os
 import plistlib
@@ -30,9 +31,20 @@ class System(Protocol):
                           hour: int, minute: int, log_path: Path) -> Path: ...
     def uninstall_daily_job(self, label: str) -> None: ...
     def daily_job(self, label: str) -> dict | None: ...
+    def machine_id(self) -> str: ...
 
 
 class MacSystem:
+    def machine_id(self) -> str:
+        """The hardware's UUID; "" when macOS does not tell."""
+        buf = (ctypes.c_ubyte * 16)()
+        wait = (ctypes.c_long * 2)(1, 0)  # struct timespec: one second
+        try:
+            failed = ctypes.CDLL(None).gethostuuid(buf, wait)
+        except (AttributeError, OSError):
+            return ""
+        return "" if failed else bytes(buf).hex()
+
     @contextmanager
     def file_lock(self, path: Path, *, blocking: bool = True) -> Iterator[None]:
         fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)

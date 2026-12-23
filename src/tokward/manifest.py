@@ -94,6 +94,13 @@ def expose_id(ref: PluginRef) -> str:
     return f"{ref.plugin}:{digest}"
 
 
+def _read(path: Path) -> bytes | None:
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
 class Manifest:
     def __init__(self, path: Path, doc: tomlkit.TOMLDocument, settings: Settings | None = None):
         from tokward.settings import Settings  # settings imports this module
@@ -104,19 +111,24 @@ class Manifest:
         self._text = doc.as_string()
         self._reparse()
 
+    _disk: bytes | None = None  # the file as this object read or wrote it
+
     @classmethod
     def load(cls, path: Path, settings: Settings | None = None) -> Manifest:
         """`settings` supplies the defaults and [notify] / [agents]; None = the defaults."""
         try:
-            if not path.exists():
+            data = _read(path)
+            if data is None:
                 return cls(path, tomlkit.document(), settings)
             try:
-                doc = tomlkit.parse(path.read_text(encoding="utf-8"))
+                doc = tomlkit.parse(data.decode("utf-8"))
             except ParseError as e:
                 raise ManifestError(e.args[0] if e.args else "invalid TOML", e.line) from None
             except UnicodeDecodeError:
                 raise ManifestError("file is not valid UTF-8") from None
-            return cls(path, doc, settings)
+            manifest = cls(path, doc, settings)
+            manifest._disk = data
+            return manifest
         except ManifestError as e:
             e.path = e.path or path
             raise
@@ -376,7 +388,9 @@ class Manifest:
 
     def copy(self) -> Manifest:
         """An independent copy (same path, never saved by itself), e.g. to try an edit."""
-        return Manifest(self.path, tomlkit.parse(self._doc.as_string()), self.settings)
+        copy = Manifest(self.path, tomlkit.parse(self._doc.as_string()), self.settings)
+        copy._disk = self._disk
+        return copy
 
     def rename_token(self, old: str, new: str) -> None:
         """Rename the table [tokens.OLD] (and its sub-tables) to NEW, comments and order kept.
@@ -558,5 +572,12 @@ class Manifest:
         return removed
 
     def save(self) -> None:
+        """Refuses when the file changed since it was read: another tok (or your editor) wrote
+        it meanwhile, and saving would drop that change."""
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        atomic_write(self.path, self._doc.as_string().encode(), 0o600)
+        if _read(self.path) != self._disk:
+            raise ManifestError("the file changed while this command was running; nothing was "
+                                "saved to it, run the command again", path=self.path)
+        data = self._doc.as_string().encode()
+        atomic_write(self.path, data, 0o600)
+        self._disk = data

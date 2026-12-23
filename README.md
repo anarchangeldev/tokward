@@ -60,6 +60,8 @@ Then one morning `git pull` fails and the hunt begins.
   tok reads it without asking, so nothing changes day to day. A stray `cat`, a backup or a
   synced folder no longer holds a readable token (except the copies a tool needs in plain,
   see [Security model](#security-model)).
+- **It survives a lost Mac.** `tok backup` keeps a daily encrypted copy of everything in a folder
+  you choose; `tok import` brings it back with your recovery passphrase.
 - **Access levels (clearance)** *(coming soon)*. Agents and scripts get cards with grants; the
   most sensitive classes unlock with Touch ID.
 - **It knows the token is alive.** A daily check verifies it against the service and warns you
@@ -1088,6 +1090,9 @@ the value and gives the agent only `***`.
 | `tok status [NAME]`            | no             | tokens, every expose, what to do             |
 | `tok expose add/apply/remove`  | no             | manage exposes                               |
 | `tok expose confirm`           | no             | confirm manual places                        |
+| `tok backup [--to DIR]`        | no             | encrypted backup into a folder, also daily   |
+| `tok export FILE`              | no             | the whole tok home in one encrypted file     |
+| `tok import FILE`              | no             | restore it, e.g. on a new Mac                |
 | `tok jobs install/uninstall`   | no             | the daily launchd job                        |
 | `tok jobs run-due`             | no             | run due checks, send notices                 |
 | `tok audit [NAME]`             | no             | show the audit log                           |
@@ -1218,6 +1223,22 @@ tok vault recovery
 tok vault recovery --passphrase
 tok vault recover < recovery-key.txt
 tok vault decrypt ~/.tokward/vault/backups/svc_api/20261113T090000Z_1a2b3c4d5e6f7a8b_settings.xml
+```
+
+**`tok backup`** writes the whole tok home (values with their archive, settings, state, audit)
+into one encrypted file in your backup folder. **`--to DIR`** chooses the folder and remembers
+it; the daily job then makes one backup a day and keeps the last 14 days (`[backup]` in
+`settings.toml`). **`tok export FILE`** writes the same file wherever you say.
+**`tok import FILE`** restores it: it checks the whole file first, refuses a changed one and
+never writes over a tok home that has tokens. A backup opens with
+your recovery passphrase (`tok vault recovery --passphrase`), and without one tok makes none.
+Whoever gets the file can try passphrases offline, so use a long one. `import` and `--to`
+refuse in an agent session. More: `tok explain backup`.
+
+```bash
+tok backup --to ~/Backups/tok         # now, and daily from now on
+tok export ~/Desktop/tok.tokbackup    # one file for a new Mac
+tok import ~/Desktop/tok.tokbackup    # there, before 'tok setup'
 ```
 
 **`tok history`**, **`tok show`**, **`tok list`**:
@@ -1394,6 +1415,10 @@ unverifiable_after_days = 3     # calendar days of "cannot verify" before a noti
 
 [run]
 mask = "tty-auto"               # tok run: "on" always masks, "off" never, "tty-auto" off a terminal
+
+[backup]
+# dir = "~/Backups/tok"         # daily encrypted backup; set it with 'tok backup --to DIR'
+keep = 14                       # days of backups to keep, one a day
 
 [agents]
 env_markers = { CLAUDECODE = "claude" }  # VAR = "actor": env.zsh exports nothing when VAR is set
@@ -1602,8 +1627,7 @@ plain `sh`. New shells keep their variables: `env.zsh` is plain `zsh`. Reinstall
 
 Not there yet, roughly in order of priority. Nothing here is a promise of a date.
 
-- **Export, import and backup.** The whole tok home in one file encrypted with `age`, to move
-  to another Mac or to survive losing this one.
+- **Backup straight to a server over SSH**, next to a folder.
 - **GUI app integration.** Apps started from the Dock and launchd services (desktop apps,
   MCP servers) do not read `~/.zshrc`. A `launchd-env` expose would hand them the token
   through `launchctl setenv`, rewrite it on every rotation and remind you to restart the app.

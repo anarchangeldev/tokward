@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `tok backup --to DIR`: the whole tok home in one encrypted file in a folder you choose, now and
+  then daily (the last 14 days stay, `[backup]` in settings.toml). `tok export FILE` writes the same
+  file anywhere, `tok import FILE` restores it, e.g. on a new Mac. It opens with the recovery
+  passphrase (tok explain backup).
+- Fix: two `tok` commands at once could drop a token from `tokens.toml`. `tok add` reads it again
+  after you type the value, and any command refuses to save over a change it has not seen.
 - README: the comparison is checked against the vendors' documentation, and the Planned list is
   up to date.
 

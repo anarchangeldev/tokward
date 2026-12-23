@@ -17,6 +17,10 @@ warning.
     [run]
     mask = "tty-auto"
 
+    [backup]
+    dir = "~/Backups/tok"        (not set by default; tok explain backup)
+    keep = 14
+
     [agents]
     env_markers = { CLAUDECODE = "claude" }
 

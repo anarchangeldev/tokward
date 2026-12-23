@@ -19,6 +19,7 @@ What you do day to day:
 - `tok run NAME -- CMD`             give a token to one command only (a long-running app
                                     calls `tok get` itself: tok explain apps)
 - `tok set NAME`                    put in a new value (a rotation)
+- `tok backup --to DIR`             a daily encrypted copy of everything (tok explain backup)
 - `tok edit NAME FIELD=VALUE`       change a token's description, expiry, notes
 
 Three promises:

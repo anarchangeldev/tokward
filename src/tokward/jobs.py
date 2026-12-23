@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal
 
-from tokward import checks
+from tokward import backup, checks
 from tokward.context import Ctx
 from tokward.paths import TokHome
 from tokward.settings import Settings
@@ -107,7 +107,7 @@ def _deliver(ctx: Ctx, notice: Notice) -> bool:
         except Exception as e:  # noqa: BLE001 -- e.g. PluginNotFound; never stop the run
             ok, err = False, type(e).__name__
         sent = sent or ok
-        ctx.audit.append("notify", token=notice.token, result="ok" if ok else "error",
+        ctx.audit.append("notify", token=notice.token or None, result="ok" if ok else "error",
                          details={"plugin": ref.plugin, "level": notice.level,
                                   **({} if ok else {"error": err})})
     return sent
@@ -135,6 +135,16 @@ def run_due(ctx: Ctx, now: datetime) -> list[Notice]:
                 st = ctx.state.load(name)
                 st.warned[fp] = [*st.warned.get(fp, []), *marks]
                 ctx.state.save(name, st)
+    problem = backup.due(ctx, now)
+    if problem is not None:
+        kind, text = problem
+        failed = kind == backup.FAILED
+        notice = Notice("", "error" if failed else "warning",
+                        "tok backup failed" if failed else "tok backup is incomplete", text)
+        notices.append(notice)
+        if _deliver(ctx, notice):
+            delivered += 1
+            backup.warned(ctx, kind)
     ctx.audit.append("jobs.run-due", result="error" if errors else "ok",
                      details={"tokens": len(ctx.manifest.tokens), "notices": len(notices),
                               "delivered": delivered, "errors": errors})

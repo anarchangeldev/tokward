@@ -61,6 +61,8 @@ vyprší. Pak jednoho rána přestane fungovat `git pull` a začne pátrání.
   a tok si ho bere bez ptaní, takže se v běžném provozu nic nemění. Zatoulaný `cat`, záloha
   ani synchronizovaná složka už čitelný token neobsahují (kromě kopií, které nějaký nástroj
   potřebuje v čitelné podobě, viz [Security model](#security-model)).
+- **Přežije ztrátu Macu.** `tok backup` drží denní šifrovanou kopii všeho ve složce, kterou
+  zvolíte; `tok import` ji vrátí zpátky heslem pro obnovu.
 - **Úrovně přístupu (clearance)** *(připravujeme)*. Agenti a skripty dostanou karty
   s oprávněními; nejcitlivější třídy se odemknou Touch ID.
 - **Ví, že token žije.** Denní kontrola ho ověří proti službě a s předstihem upozorní na blížící se
@@ -1070,6 +1072,9 @@ svc_api` (čekejte zamítnutí). Podrobnosti:
 | `tok status [NAME]`            | ne           | tokeny, všechny expose, co dělat                |
 | `tok expose add/apply/remove`  | ne           | správa expose                                   |
 | `tok expose confirm`           | ne           | potvrzení ručních míst                          |
+| `tok backup [--to DIR]`        | ne           | šifrovaná záloha do složky, i denně             |
+| `tok export FILE`              | ne           | celý tok home v jednom šifrovaném souboru       |
+| `tok import FILE`              | ne           | obnoví ho, třeba na novém Macu                  |
 | `tok jobs install/uninstall`   | ne           | denní launchd job                               |
 | `tok jobs run-due`             | ne           | spustí splatné checky, pošle upozornění         |
 | `tok audit [NAME]`             | ne           | výpis audit logu                                |
@@ -1198,6 +1203,20 @@ tok vault recovery
 tok vault recovery --passphrase
 tok vault recover < recovery-key.txt
 tok vault decrypt ~/.tokward/vault/backups/svc_api/20261113T090000Z_1a2b3c4d5e6f7a8b_settings.xml
+```
+
+**`tok backup`** zapíše celý tok home (hodnoty i s archivem, nastavení, stav, audit) do jednoho
+šifrovaného souboru ve složce pro zálohy. **`--to DIR`** složku zvolí a zapamatuje si ji; denní
+job pak udělá jednu zálohu za den a nechá posledních 14 dní (`[backup]` v `settings.toml`).
+**`tok export FILE`** zapíše stejný soubor, kam řeknete. **`tok import FILE`** ho obnoví: nejdřív
+zkontroluje celý soubor, změněný odmítne a nikdy nepřepíše tok home, ve kterém tokeny jsou. Záloha se otevírá heslem pro obnovu (`tok vault recovery
+--passphrase`) a bez něj ji tok neudělá. Kdo soubor získá, může hesla zkoušet offline, takže
+zvolte dlouhé. `import` a `--to` v agentní session odmítnou. Víc: `tok explain backup`.
+
+```bash
+tok backup --to ~/Backups/tok         # now, and daily from now on
+tok export ~/Desktop/tok.tokbackup    # one file for a new Mac
+tok import ~/Desktop/tok.tokbackup    # there, before 'tok setup'
 ```
 
 **`tok history`**, **`tok show`**, **`tok list`**:
@@ -1373,6 +1392,10 @@ unverifiable_after_days = 3     # calendar days of "cannot verify" before a noti
 
 [run]
 mask = "tty-auto"               # tok run: "on" always masks, "off" never, "tty-auto" off a terminal
+
+[backup]
+# dir = "~/Backups/tok"         # daily encrypted backup; set it with 'tok backup --to DIR'
+keep = 14                       # days of backups to keep, one a day
 
 [agents]
 env_markers = { CLAUDECODE = "claude" }  # VAR = "actor": env.zsh exports nothing when VAR is set
@@ -1575,8 +1598,7 @@ hodnotu aktivuje tak jako tak a varuje.
 
 Zatím není hotové, zhruba podle priority. Nic z toho není slib termínu.
 
-- **Export, import a záloha.** Celý tok home v jednom souboru zašifrovaném přes `age`,
-  na přesun na jiný Mac nebo pro případ, že o tenhle přijdete.
+- **Záloha rovnou na server přes SSH**, vedle složky.
 - **Integrace GUI aplikací.** Aplikace spuštěné z Docku a služby launchd (desktopové aplikace,
   MCP servery) `~/.zshrc` nečtou. Expose `launchd-env` by jim předal token přes
   `launchctl setenv`, při každé rotaci ho přepsal a připomněl restart aplikace.

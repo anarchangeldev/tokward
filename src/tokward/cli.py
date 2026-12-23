@@ -8,6 +8,7 @@ passes through `redact` before it is printed or logged. Values read for the user
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import functools
 import importlib.metadata
@@ -31,7 +32,7 @@ import typer
 from pyrage import x25519
 from typer.core import TyperCommand
 
-from tokward import (authz, checks, clipboard, completion, explain, expose, formats, jobs, login,
+from tokward import (authz, backup, checks, clipboard, completion, explain, expose, formats, jobs, login,
                      kinds, migrate, redact, schema, tokenops, tokens, trash, vaultcrypt,
                      vaultsync)
 from tokward import rename as renaming
@@ -231,6 +232,9 @@ def _main(
     except Exception as e:  # noqa: BLE001 -- same boundary as the commands
         if os.environ.get("TOK_DEBUG"):
             raise
+        if sys.argv[1:3] == ["jobs", "run-due"]:  # nobody reads the job's log
+            with contextlib.suppress(Exception):
+                get_system().notify("tok: the daily job cannot run", _message(e))
         _fail(ctx.invoked_subcommand, e)
     _loaded["ctx"] = loaded
     for warning in loaded.warnings:
@@ -511,6 +515,9 @@ def add(
         if ctx.storage.exists(name):
             raise CliError(f"{name}.tkn already exists; register it with 'tok add {name} --adopt'")
         value = _read_value(ctx, kind, from_clipboard, stdin, from_file)
+        _loaded["ctx"] = ctx = Ctx.load()  # the prompt may have waited while another tok saved
+        if name in ctx.manifest.tokens:
+            raise CliError(f"token {name!r} was added meanwhile; nothing was changed")
         fingerprint_for(ctx.home, kind, value)  # a password's needs the vault key: fail first
         ctx.storage.write_new(name, value)
         source = _source_label(from_clipboard, stdin, from_file)
@@ -717,6 +724,68 @@ def vault_decrypt(
     sys.stdout.buffer.write(data) if hasattr(sys.stdout, "buffer") else typer.echo(
         data.decode("utf-8", "replace"), nl=False)
     sys.stdout.flush()
+
+
+# ---- backup -----------------------------------------------------------------------------------
+
+
+@_command("export")
+def export(
+    file: Annotated[Path, typer.Argument(help="The file to create; it must not exist yet.")],
+) -> None:
+    """Write the whole tok home into one encrypted file: values, archive, settings, state and
+    audit. It opens with your recovery passphrase (tok explain backup)."""
+    ctx = _ctx()
+    warnings = backup.write(ctx, file, datetime.now().astimezone())
+    ctx.audit.append("export", details={"path": str(file.expanduser().absolute())})
+    for warning in warnings:
+        _warn(warning)
+    typer.echo(f"exported to {file}; restore it with 'tok import {file}'")
+
+
+@_command("import")
+def import_(
+    file: Annotated[Path, typer.Argument(help="A file made by tok export or tok backup.")],
+) -> None:
+    """Restore a tok home from `tok export` or `tok backup`, on a new Mac say. Asks for the
+    recovery passphrase, checks the whole file first and never writes over existing tokens."""
+    ctx = _ctx()
+    _user_only(ctx, authz.VAULT_CALL)
+    try:
+        data = file.expanduser().read_bytes()
+    except OSError as e:
+        raise CliError(f"cannot read {file}: {e.strerror}") from None
+    backup.split(data)
+    backup.check_target(ctx.home)  # before asking for a passphrase
+    label = "Recovery passphrase (or recovery key)"
+    raw = typer.prompt(label, hide_input=True) if _interactive() else sys.stdin.readline()
+    warnings = backup.restore(ctx.home, data, raw.rstrip("\n"))
+    _loaded["ctx"] = ctx = Ctx.load()
+    for warning in warnings:
+        _warn(warning)
+    n = len(ctx.manifest.tokens)
+    typer.echo(f"restored {n} token{'s' * (n != 1)}; now run 'tok setup' (shell, daily job, "
+               "hook), then 'tok status' shows places this Mac does not have")
+
+
+@_command("backup")
+def backup_(
+    to: Annotated[Path | None, typer.Option(
+        "--to", metavar="DIR", help="Back up into this folder and remember it for the daily job "
+                                    "(backup.dir in settings.toml).")] = None,
+) -> None:
+    """Make an encrypted backup in your backup folder now; the daily job does the same once a
+    day and keeps the last 14 days (tok explain backup)."""
+    ctx = _ctx()
+    if to is not None:
+        _user_only(ctx, authz.BACKUP_CALL)
+    now = datetime.now().astimezone()
+    path, warnings = backup.run(ctx, now) if to is None else backup.run_to(ctx, now, to)
+    for warning in warnings:
+        _warn(warning)
+    typer.echo(f"backed up to {display(path)}")
+    if to is not None and not jobs.installed(ctx.home, ctx.settings):
+        _warn("the daily job is not installed, so nothing repeats this; run 'tok setup --only jobs'")
 
 
 # ---- rotation: set / rotate / restore --------------------------------------------------------

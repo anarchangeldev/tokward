@@ -88,6 +88,11 @@ SETTINGS_FIELDS: dict[str, Field] = {
     "jobs.unverifiable_after_days": Field("int", "3", "Calendar days of 'cannot verify' "
                                           "(exit 2) before the daily job sends a notice.",
                                           "settings.toml"),
+    "backup.dir": Field("string", '"~/Backups/tok"', "Folder for the daily encrypted backup; "
+                        "not set: no backup. tok never creates it (tok explain backup).",
+                        "tok backup --to DIR"),
+    "backup.keep": Field("int", "14", "For how many days backups of this Mac stay, one a day.",
+                         "settings.toml"),
     "run.mask": Field("string", '"tty-auto"', "`tok run` output masking: on (always replace the "
                       "value with ***), off (never), tty-auto (mask when not a terminal).",
                       "settings.toml"),

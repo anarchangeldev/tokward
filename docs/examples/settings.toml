@@ -15,6 +15,10 @@ unverifiable_after_days = 3     # calendar days of "cannot verify" before a noti
 [run]
 mask = "tty-auto"               # tok run: "on" always masks, "off" never, "tty-auto" off a terminal
 
+[backup]
+# dir = "~/Backups/tok"         # daily encrypted backup; set it with 'tok backup --to DIR'
+keep = 14                       # days of backups to keep, one a day
+
 # Environment variables that mark an agent session, and the actor name recorded for it.
 # env.zsh exports no tokens when one of them is set.
 [agents]
