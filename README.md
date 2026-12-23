@@ -1,6 +1,25 @@
-# tokward
+<p align="center">
+  <a href="https://www.anarchangel.cz/projects/tokward">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+      <img alt="tokward: a vault for your tokens that knows where each one is used" src="assets/banner-light.svg" width="100%">
+    </picture>
+  </a>
+</p>
 
-> Česká verze: [README_CZ.md](README_CZ.md)
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-b68cff?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fanarchangeldev%2Ftokward%2Fmain%2Fpyproject.toml&query=project.version&label=version&style=flat-square&color=4fd6ea"></a>
+  <a href="https://www.python.org/"><img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white"></a>
+  <a href="#known-limitations"><img alt="macOS" src="https://img.shields.io/badge/platform-macOS-0d1017?style=flat-square&logo=apple&logoColor=white"></a>
+  <a href="#security-model"><img alt="Encrypted with age" src="https://img.shields.io/badge/encrypted%20with-age-5fe39a?style=flat-square"></a>
+  <a href="#recipes"><img alt="Built for AI agents" src="https://img.shields.io/badge/built%20for-AI%20agents-ff8f6b?style=flat-square&logo=anthropic&logoColor=white"></a>
+  <a href="README_CZ.md"><img alt="Česky" src="https://img.shields.io/badge/%C4%8Desky-README__CZ-eee?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="#quickstart-60-seconds"><b>Quickstart</b></a> · <a href="#install">Install</a> · <a href="#command-reference">Commands</a> · <a href="#security-model">Security model</a> · <a href="https://www.anarchangel.cz/projects/tokward">Project page ↗</a>
+</p>
 
 `tok` is a vault for your tokens, passwords and keys that knows **where each one is used**. Every
 secret sits in one locked-down place (owner-only, private directory, archived and audited) instead
@@ -16,6 +35,16 @@ script, an IDE dialog. Six months later nobody knows where, who has access, or w
 Then one morning `git pull` fails and the hunt begins.
 
 **tokward remembers for you, and hands out access deliberately.**
+
+```mermaid
+flowchart LR
+  V[("tok vault<br/>sealed with age")]
+  V -->|credential helper| G[git]
+  V -->|env.zsh| S[your shell]
+  V -->|"tok run, one process"| C[any command]
+  V -->|"uses it, never sees it"| A[AI agent]
+  V -->|"tracked, rotated"| F[config files]
+```
 
 - **It knows where things are.** For each credential it keeps a map of every place it's used:
   git, shell, config files, and manual places like an IDE dialog. `tok status` shows them all and

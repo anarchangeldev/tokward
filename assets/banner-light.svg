@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="tokward: a vault for your tokens that knows where each one is used">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff6e3"/><stop offset="1" stop-color="#f6ead0"/>
+    </linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="300" cy="190" r="560">
+      <stop offset="0" stop-color="#6f3fd1" stop-opacity="0.25"/><stop offset="1" stop-color="#6f3fd1" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip"><rect width="1280" height="400" rx="24"/></clipPath>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#e6d9b8"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="1280" height="400" fill="url(#bg)"/>
+    <rect width="1280" height="400" fill="url(#dots)" opacity="0.6"/>
+    <rect width="1280" height="400" fill="url(#glow)"/>
+  </g>
+
+  <!-- vault glyph -->
+  <g transform="translate(86,112)" stroke="#6f3fd1" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect width="104" height="104" rx="22" stroke-width="6"/>
+    <line x1="-4" y1="26" x2="-4" y2="38" stroke-width="7"/><line x1="-4" y1="66" x2="-4" y2="78" stroke-width="7"/>
+    <circle cx="56" cy="52" r="27" stroke-width="5"/>
+    <circle cx="56" cy="52" r="7" fill="#6f3fd1" stroke-width="0"/>
+    <g stroke-width="5">
+      <line x1="56" y1="52" x2="56" y2="31"/>
+      <line x1="56" y1="52" x2="74.2" y2="62.5"/>
+      <line x1="56" y1="52" x2="37.8" y2="62.5"/>
+    </g>
+  </g>
+  <text x="214" y="196" font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="78" font-weight="800" fill="#0d1017" letter-spacing="-2">tok<tspan fill="#6f3fd1">ward</tspan></text>
+  <text x="88" y="276" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="600" fill="#0d1017">A vault for your tokens that knows</text>
+  <text x="88" y="312" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="600" fill="#0d1017">where each one is used.</text>
+  <text x="88" y="352" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" fill="#6b6656">AI agents use the token. They never see it.</text>
+
+  <!-- terminal -->
+  <g>
+    <rect x="712" y="88" width="500" height="250" rx="14" fill="#ffffff" stroke="#e6d9b8" stroke-width="1.5"/>
+    <circle cx="738" cy="114" r="6" fill="#ff5f57"/><circle cx="758" cy="114" r="6" fill="#febc2e"/><circle cx="778" cy="114" r="6" fill="#28c840"/>
+    <text x="962" y="119" text-anchor="middle" font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#6b6656">~ zsh</text>
+    <line x1="712" y1="134" x2="1212" y2="134" stroke="#e6d9b8" stroke-width="1.5"/>
+    <text x="742" y="166" font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="17" xml:space="preserve"><tspan fill="#6f3fd1">$ </tspan><tspan fill="#0d1017">tok run github -- gh pr list</tspan></text><text x="742" y="191" font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="17" xml:space="preserve"><tspan fill="#6b6656">  </tspan><tspan fill="#6b6656"># gh gets the token, you never see it</tspan></text><text x="742" y="241" font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="17" xml:space="preserve"><tspan fill="#6f3fd1">$ </tspan><tspan fill="#0d1017">tok status</tspan></text><text x="742" y="266" font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="17" xml:space="preserve"><tspan fill="#0d1017">  github_api   </tspan><tspan fill="#1f8a4c">ok</tspan></text><text x="742" y="291" font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="17" xml:space="preserve"><tspan fill="#6b6656">    git-helper </tspan><tspan fill="#1f8a4c">✓  env-file ✓  run-ref ✓</tspan></text><text x="742" y="316" font-family="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="17" xml:space="preserve"><tspan fill="#0d1017">  vps_root     </tspan><tspan fill="#a86500">expires in 9 days</tspan></text>
+  </g>
+</svg>

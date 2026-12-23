@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Public release prep: Apache-2.0 license (`LICENSE`, `NOTICE`), `SECURITY.md`, install from the public
+- Public release prep: Apache-2.0 license (`LICENSE`, `NOTICE`), `SECURITY.md`, a README banner and badges, install from the public
   HTTPS repo, examples and tests use neutral hosts, design notes moved out of the repo.
 - New topic `tok explain apps`: `tok run` for one-off commands and scheduled jobs, `tok get`
   called by the code of a long-running app (why, what the app must look after, a getter);

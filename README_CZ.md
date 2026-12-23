@@ -1,6 +1,25 @@
-# tokward
+<p align="center">
+  <a href="https://www.anarchangel.cz/projects/tokward">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+      <img alt="tokward: trezor na tokeny, který ví, kde se který používá" src="assets/banner-light.svg" width="100%">
+    </picture>
+  </a>
+</p>
 
-> English version: [README.md](README.md)
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-b68cff?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fanarchangeldev%2Ftokward%2Fmain%2Fpyproject.toml&query=project.version&label=version&style=flat-square&color=4fd6ea"></a>
+  <a href="https://www.python.org/"><img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white"></a>
+  <a href="#known-limitations"><img alt="macOS" src="https://img.shields.io/badge/platform-macOS-0d1017?style=flat-square&logo=apple&logoColor=white"></a>
+  <a href="#security-model"><img alt="Encrypted with age" src="https://img.shields.io/badge/encrypted%20with-age-5fe39a?style=flat-square"></a>
+  <a href="#recipes"><img alt="Built for AI agents" src="https://img.shields.io/badge/built%20for-AI%20agents-ff8f6b?style=flat-square&logo=anthropic&logoColor=white"></a>
+  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/English-README-eee?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="#quickstart-60-seconds"><b>Quickstart</b></a> · <a href="#install">Instalace</a> · <a href="#command-reference">Příkazy</a> · <a href="#security-model">Bezpečnost</a> · <a href="https://www.anarchangel.cz/projects/tokward">Stránka projektu ↗</a>
+</p>
 
 `tok` je trezor na tokeny, hesla a klíče, který ví, **kde se který používá**. Každé tajemství je
 na jednom uzamčeném místě (jen pro vlastníka, v soukromé složce, archivované a auditované),
@@ -17,6 +36,16 @@ vyprší. Pak jednoho rána přestane fungovat `git pull` a začne pátrání.
 
 **tokward si to pamatuje za vás a přístupy rozdává s rozmyslem.**
 
+
+```mermaid
+flowchart LR
+  V[("trezor toku<br/>zapečetěný přes age")]
+  V -->|credential helper| G[git]
+  V -->|env.zsh| S[váš shell]
+  V -->|"tok run, jeden proces"| C[jakýkoli příkaz]
+  V -->|"použije, neuvidí"| A[AI agent]
+  V -->|"hlídané, rotované"| F[konfiguráky]
+```
 - **Ví, kde co je.** Ke každému přístupu vede mapu míst, kde se používá: git, shell, konfigurační
   soubory i ruční místa jako dialog v IDE. `tok status` ukáže všechna i s tím, jestli mají
   aktuální verzi.
