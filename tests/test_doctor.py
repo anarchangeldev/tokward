@@ -2,6 +2,7 @@
 
 import json
 import os
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -228,3 +229,86 @@ def test_short_values_are_counted_not_named(home):
     home.jobs_log.write_text("ab12\n")
     item = items(tok("doctor", "--json"))["leaks", "tok files"]
     assert item["state"] == "ok" and "1 too short" in item["message"]
+
+
+@pytest.mark.parametrize("broken", ["value", "state-list", "state-expose", "state-mode",
+                                    "config-mode", "audit-mode", "check-argument"])
+def test_a_broken_piece_is_reported_and_the_rest_still_checked(home, broken):
+    add(home, "echo '{}'", name="bad")
+    add(home, "echo '{}'", name="good")
+    state = home.state_file("bad")
+    extra = home.config_dir / "extra"
+    if broken == "value":
+        home.token_file("bad").write_bytes(b"\xff\xfe")
+    elif broken == "state-list":
+        state.write_text('{"versions": ["x"]}')
+    elif broken == "state-expose":
+        state.write_text('{"versions": 5}')
+    elif broken == "state-mode":
+        state.chmod(0)
+    elif broken == "config-mode":
+        extra.write_text("x")
+        extra.chmod(0)
+    elif broken == "audit-mode":
+        home.audit_log.chmod(0)
+    else:
+        home.manifest.write_text(home.manifest.read_text().replace(
+            'plugin = "chk-bad"', 'plugin = "chk-bad"\nurl = "a\\u0000b"'))
+    r = tok("doctor", "--json")
+    assert r.exit_code in (1, 2), r.output
+    got = items(r)
+    assert got["token", "good"]["state"] == got["check", "good"]["state"] == "ok"
+    assert ("leaks", "tok files") in got or r.exit_code == 1
+
+
+def test_an_archived_value_in_a_plugin_message_is_masked(home):
+    add(home, "echo '{\"valid\": true}'")
+    assert tok("set", "svc", "--stdin", "--yes", input="ANOTHER_value_987654\n").exit_code == 0
+    make_plugin(home, "expose", "talks",
+                f'echo \'{{"kind": "live", "state": "ok", "message": "holds {V}svc"}}\'')
+    with home.manifest.open("a") as f:
+        f.write('[[tokens.svc.expose]]\nplugin = "talks"\n')
+    for args in (["--all"], ["--json"]):
+        redact.clear()
+        r = tok("doctor", *args)
+        assert "holds ***" in r.stdout and V not in r.output
+
+
+def test_a_value_in_an_error_is_masked(home, monkeypatch):
+    add(home, "echo '{}'")
+    redact.clear()
+
+    def boom(ctx, known):
+        raise RuntimeError(f"cannot read {V}svc")
+
+    monkeypatch.setattr("tokward.leaks.in_home", boom)
+    r = tok("doctor")
+    assert "cannot read ***" in r.output and V not in r.output
+    monkeypatch.setattr("tokward.scan.run", lambda ctx, paths: boom(ctx, ctx.storage.read("svc")))
+    redact.clear()
+    r = tok("scan")
+    assert r.exit_code == 1 and "cannot read ***" in r.output and V not in r.output
+    assert V not in home.audit_log.read_text()
+
+
+def test_a_missing_fingerprint_key_is_reported_and_not_made_again(home):
+    assert tok("add", "db", "--kind", "password", "--stdin", input="pass word 9876\n").exit_code == 0
+    home.fingerprint_key.unlink()
+    r = tok("doctor", "--json")
+    assert r.exit_code == 1 and "fingerprint-key" in items(r)["token", "db"]["message"]
+    assert not home.fingerprint_key.exists()
+
+
+def test_the_expiry_the_live_check_reports_counts(home):
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+    add(home, f'echo \'{{"valid": true, "expires": "{tomorrow}"}}\'')
+    r = tok("doctor", "--json")
+    assert r.exit_code == 1 and tomorrow in items(r)["token", "svc"]["message"]
+
+
+def test_a_damaged_archived_value_is_not_a_clean_result(home):
+    add(home, "echo '{\"valid\": true}'")
+    assert tok("set", "svc", "--stdin", "--yes", input="ANOTHER_value_987654\n").exit_code == 0
+    next(home.archive_dir("svc").glob("*.tkn")).write_bytes(b"\xff\xfe")
+    item = items(tok("doctor", "--json"))["leaks", "tok files"]
+    assert item["state"] == "unknown" and "svc" in item["message"]

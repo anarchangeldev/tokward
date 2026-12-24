@@ -55,7 +55,7 @@ from tokward.rotation import (
 )
 from tokward.state import StateCorrupt, TokenState
 from tokward.system import LockBusy, get_system
-from tokward.values import fingerprint_for
+from tokward.values import fingerprint_for, read_only
 
 app = typer.Typer(
     help="Keep each secret token in one file and track where it is used.",
@@ -217,8 +217,8 @@ def _main(
     # While an old layout waits for migration, nothing may write into the new home (not even
     # an error audit): it would collide with the copies and block 'tok setup'.
     _loaded["no_audit"] = old is not None  # type: ignore[assignment]
-    if ctx.invoked_subcommand in ("setup", "doctor", "help", "explain", "completion"):
-        return  # setup and doctor load the context themselves: they must be able to write nothing
+    if ctx.invoked_subcommand in ("setup", "doctor", "scan", "help", "explain", "completion"):
+        return  # these load the context themselves: they must be able to write nothing
     if old is not None:
         if ctx.invoked_subcommand == "status":
             _loaded["ctx"] = Ctx.load(ensure=False)  # read-only, creates nothing
@@ -2160,8 +2160,8 @@ def _journal_info(ctx: Ctx, name: str) -> dict | None:
             "source": source if source in _ACTIONS else None}
 
 
-def _token_status(ctx: Ctx, name: str, spec: TokenSpec, check_label: str | None = None) -> dict:
-    """`check_label`: a result to use instead of the stored one."""
+def _token_status(ctx: Ctx, name: str, spec: TokenSpec, live: PluginResult | None = None) -> dict:
+    """`live`: a check result to use instead of the stored one."""
     st = ctx.state.load(name)
     when, when_source = _expires(spec, st)
     rotation = _journal_info(ctx, name)
@@ -2175,7 +2175,11 @@ def _token_status(ctx: Ctx, name: str, spec: TokenSpec, check_label: str | None 
     elif state == "missing":
         hints.append(f"{name}.tkn is missing: put a version back from the archive "
                      f"('tok history {name}' lists them)")
-    check_label = check_label or _check_label(spec, st)
+    check_label = _check_label(spec, st)
+    if live is not None:
+        check_label = "?"  # tok doctor reports the verdict itself
+        with contextlib.suppress(ValueError):
+            when, when_source = date.fromisoformat(str(live.data.get("expires"))[:10]), "check"
     if check_label == "invalid" and not spec.retired:
         hints.append(renew)
     days = _days_left(when) if when else None
@@ -2274,10 +2278,9 @@ def _doctor_tokens(ctx: Ctx) -> Iterator[doctor.Item]:
         if res is not None:
             yield doctor.check_item(name, res, renew)
         try:
-            # "?" keeps a stored verdict from speaking for the live one (reported above)
-            t = _token_status(ctx, name, spec, "?")
-        except StateCorrupt as e:
-            yield doctor.Item("token", name, doctor.PROBLEM, str(e))
+            t = _token_status(ctx, name, spec, res or PluginResult(2, {}, ""))
+        except Exception as e:  # noqa: BLE001 -- one broken token must not hide the others
+            yield doctor.Item("token", name, doctor.PROBLEM, str(e) or type(e).__name__)
             continue
         exposes = [(e, doctor.OK if e["state"] == "ok" else
                     doctor.UNKNOWN if e["state"] == "unknown" else doctor.PROBLEM)
@@ -2296,7 +2299,7 @@ def _doctor_tokens(ctx: Ctx) -> Iterator[doctor.Item]:
 
 
 def _doctor_items(ctx: Ctx) -> Iterator[doctor.Item]:
-    yield from doctor.setup_items(ctx)
+    yield from doctor.guarded("setup", "steps", lambda: doctor.setup_items(ctx))
     for old, new in renaming.pending(ctx.home):
         yield doctor.Item("token", old, doctor.PROBLEM, f"unfinished rename to {new}",
                           f"tok rename {old} {new}")
@@ -2304,10 +2307,34 @@ def _doctor_items(ctx: Ctx) -> Iterator[doctor.Item]:
         command = "delete" if state == trash.DELETING else "resurrect"
         yield doctor.Item("token", name, doctor.PROBLEM, f"unfinished {command}",
                           f"tok {command} {name}")
-    yield from _doctor_tokens(ctx)
-    yield doctor.audit_item(ctx)
-    yield doctor.backup_item(ctx, datetime.now().astimezone())
-    yield from doctor.leak_items(ctx)
+    yield from doctor.guarded("token", "all", lambda: _doctor_tokens(ctx))
+    yield from doctor.guarded("audit", "log", lambda: [doctor.audit_item(ctx)])
+    yield from doctor.guarded("backup", "daily", lambda: [
+        doctor.backup_item(ctx, datetime.now().astimezone())])
+    yield from doctor.guarded("leaks", "tok files", lambda: doctor.leak_items(ctx))
+
+
+@contextlib.contextmanager
+def _reading_everything(ctx: Ctx) -> Iterator[Callable[[str], str]]:
+    """For a command that reads every value and prints none: yields the mask for whatever it
+    is going to print, creates nothing, and forgets the values afterwards (redact.scoped)."""
+    def mask(text: str) -> str:
+        return redact.redact(text, ctx.manifest.tokens)
+
+    with redact.scoped(), read_only():
+        try:
+            yield mask
+        except Exception as e:  # noqa: BLE001 -- _fail would print it with the values forgotten
+            raise CliError(mask(str(e)) or type(e).__name__) from None
+
+
+def _audit_reading(ctx: Ctx, action: str, **record: Any) -> None:
+    if _loaded.get("no_audit") or not ctx.home.root.is_dir():
+        return
+    try:
+        ctx.audit.append(action, **record)
+    except OSError as e:
+        _warn(f"no audit record: {e.strerror or type(e).__name__}")
 
 
 @_command("doctor")
@@ -2321,15 +2348,16 @@ def doctor_cmd(
     all fine, 1 problems, 2 something could not be verified."""
     ctx = Ctx.load(ensure=False)
     _loaded["ctx"] = ctx
-    with redact.scoped():  # names and paths only from here on; plugin output is masked already
-        items = list(_doctor_items(ctx))
+    with _reading_everything(ctx) as mask:
+        items = [dataclasses.replace(i, name=mask(i.name), message=mask(i.message),
+                                     fix=i.fix and mask(i.fix))
+                 for i in list(_doctor_items(ctx))]  # list: mask once every value is known
     states = {i.state for i in items}
-    if not _loaded.get("no_audit") and ctx.home.root.is_dir():
-        ctx.audit.append(
-            "doctor", result="failed" if doctor.PROBLEM in states else "ok",
-            details={"checked": [i.name for i in items if i.area == "check"],
-                     "problems": [f"{i.area}: {i.name}" for i in items
-                                  if i.state == doctor.PROBLEM]})
+    _audit_reading(
+        ctx, "doctor", result="failed" if doctor.PROBLEM in states else "ok",
+        details={"checked": [i.name for i in items if i.area == "check"],
+                 "problems": [f"{i.area}: {i.name}" for i in items
+                              if i.state == doctor.PROBLEM]})
     hints = [h for i in items if i.fix for h in i.fix.split("\n")]
     if as_json:
         _json({"items": [{**dataclasses.asdict(i), "message": _one_line(i.message)}
@@ -2360,27 +2388,34 @@ def scan_cmd(
     as_json: _Json = False,
 ) -> None:
     """Find tokens written straight into config files. Prints where and of what kind, never
-    the value; changes nothing. Exit 0 nothing found, 1 something found."""
-    ctx = _ctx()
+    the value; changes nothing. Exit 0 nothing found, 1 something found, 2 nothing found but
+    not everything could be read."""
+    ctx = Ctx.load(ensure=False)
+    _loaded["ctx"] = ctx
+    if _loaded.get("no_audit"):
+        _warn("tok data in the old layout: its values are not looked for (run 'tok setup')")
     paths = [p.expanduser() for p in paths or []]
-    for p in paths:
-        if not p.exists():
-            raise CliUsageError(f"{p} does not exist")
-    with redact.scoped():  # findings hold no value
+    for i, p in enumerate(paths, 1):
+        if not (p.is_file() or p.is_dir()):  # not echoed: it may be a pasted value
+            raise CliUsageError(f"PATH {i} is not a file or a directory")
+    with _reading_everything(ctx) as mask:
         report = scan.run(ctx, paths)
-    ctx.audit.append("scan", details={"files": report.files, "findings": len(report.findings)})
-    if report.unreadable:
-        _warn("could not read " + ", ".join(report.unreadable))
+        where = {f.path: mask(str(f.path)) for f in report.findings}
+        unreadable = [mask(path) for path in report.unreadable]
+    _audit_reading(ctx, "scan", details={"files": report.files,
+                                         "findings": len(report.findings)})
+    if unreadable:
+        _warn("could not read " + ", ".join(unreadable))
     if report.locked:
-        _warn("not looked for, value unreadable: " + ", ".join(report.locked))
+        _warn("not every value was looked for, unreadable: " + ", ".join(report.locked))
     if as_json:
-        _json({"files": report.files, "findings": [
-            {"path": str(f.path), "line": f.line, "kind": f.kind, "token": f.token}
-            for f in report.findings]})
+        _json({"files": report.files, "unreadable": unreadable, "locked": report.locked,
+               "findings": [{"path": where[f.path], "line": f.line, "kind": f.kind,
+                             "token": f.token} for f in report.findings]})
     elif not report.findings:
         typer.echo(f"nothing found in {report.files} files")
     else:
-        _table(["WHERE", "WHAT"], [[f"{display(f.path)}:{f.line}", f.kind]
+        _table(["WHERE", "WHAT"], [[f"{display(Path(where[f.path]))}:{f.line}", f.kind]
                                    for f in report.findings])
         hints = []
         if any(f.token for f in report.findings):
@@ -2390,7 +2425,7 @@ def scan_cmd(
             hints.append("the others: store each with 'tok add NAME', then replace it the same way")
         hints.append("then rotate them: they were readable by every program you ran")
         _print_hints(hints)
-    raise typer.Exit(1 if report.findings else 0)
+    raise typer.Exit(1 if report.findings else 2 if unreadable or report.locked else 0)
 
 
 # ---- audit -----------------------------------------------------------------------------------

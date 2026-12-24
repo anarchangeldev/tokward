@@ -2,13 +2,16 @@
 
 Two ways to know one: it is a value tok manages (active or archived), or it looks like a
 secret. What was found is never printed, only where and of what kind.
+
+Every pattern is bounded, so the time grows with the size of a file and not with its square.
 """
 
 from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterable, Iterator
+from bisect import bisect_left
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,15 +19,15 @@ from tokward import expose, leaks, migrate
 from tokward.context import Ctx
 
 _WALK_LIMIT = 1_000_000  # bytes; a bigger file in a tree is data, not configuration
+_FILE_LIMIT = 50_000_000  # a file in a usual place or named by the user
 _SKIP_DIRS = frozenset({
     "node_modules", ".venv", "venv", "__pycache__", "target", "build", "dist", ".gradle",
     ".tox", ".cache", ".mypy_cache", ".pytest_cache", "vendor"})
 
-# Where tools keep credentials, relative to the home directory (the zshrc and gitconfig files
-# are added where this machine has them).
+# Where tools keep credentials, relative to the home directory (zsh and git files are added
+# from where this machine has them).
 _PLACES = (
-    ".zshenv", ".zprofile", ".zlogin", ".zshrc.bak-*", ".zsh_history", ".bashrc",
-    ".bash_profile", ".bash_history", ".profile", ".gitconfig.bak-*", ".git-credentials",
+    ".bashrc", ".bash_profile", ".bash_history", ".profile", ".git-credentials",
     ".netrc", ".npmrc", ".yarnrc", ".yarnrc.yml", ".pypirc", ".env", ".aws/credentials",
     ".aws/config", ".docker/config.json", ".kube/config", ".config/gh/hosts.yml",
     ".cargo/credentials", ".cargo/credentials.toml", ".gem/credentials", ".m2/settings.xml",
@@ -32,41 +35,53 @@ _PLACES = (
     ".claude/settings.local.json", ".cursor/mcp.json", ".codex/config.toml",
     "Library/LaunchAgents/*.plist",
     "Library/Application Support/Claude/claude_desktop_config.json")
+_ZSH = (".zshenv", ".zprofile", ".zlogin", ".zsh_history")
 
-_NAME = (r"[\w.\-]*(?:token|secret|passw(?:or)?d|passphrase|api[_-]?key|access[_-]?key"
-         r"|private[_-]?key)[\w.\-]*")
-# kind -> pattern; group 1 is the secret. The first pattern to claim a stretch of text wins.
+VARIABLE, XML, URL, HEADER, NETRC, KEY = (
+    "secret in a variable", "secret in XML", "password in a URL", "Authorization header",
+    "password in .netrc", "private key")
+_SECRET_NAME = re.compile(r"(?i)token|secret|passw(?:or)?d|passphrase|api[_-]?key"
+                          r"|access[_-]?key|private[_-]?key|^_auth$")
+# A name that says where a secret is or what it is called, not what it is.
+_POINTER = re.compile(r"(?i)[_-](?:url|uri|file|path|dir|name|id|type)$")
+
+# (kind, pattern); group "v" is the secret, group "name" (if any) must be a secret's name.
+# The first pattern to claim a stretch of text wins.
 _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (kind, re.compile(pattern)) for kind, pattern in (
-        ("private key", r"(-----BEGIN [A-Z ]*PRIVATE KEY-----)"),
-        ("GitHub token", r"\b(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,})"),
-        ("GitLab token", r"\b(glpat-[\w\-]{20,})"),
-        ("Slack token", r"\b(xox[abeoprs]-[\w\-]{10,})"),
-        ("Anthropic key", r"\b(sk-ant-[\w\-]{20,})"),
-        ("OpenAI key", r"\b(sk-(?:proj-|svcacct-)?[A-Za-z0-9_\-]{32,})"),
-        ("AWS key id", r"\b((?:AKIA|ASIA)[A-Z0-9]{16})\b"),
-        ("Google key", r"\b(AIza[\w\-]{35}|ya29\.[\w\-]{20,})"),
-        ("Atlassian token", r"\b(AT(?:ATT|BB|CTT)[\w\-=]{20,})"),
-        ("npm token", r"\b(npm_[A-Za-z0-9]{36})\b"),
-        ("PyPI token", r"\b(pypi-[\w\-]{40,})"),
-        ("Hugging Face token", r"\b(hf_[A-Za-z0-9]{30,})"),
-        ("password in a URL", r"\b[a-z][a-z0-9+.\-]*://[^\s/:@'\"]*:([^\s/@'\"]+)@"),
-        ("Authorization header",
-         r"(?i)\bauthorization[\"']?[ \t]*[:=][ \t]*[\"']?(?:bearer|basic|token)[ \t]+"
-         r"([^\s\"']{8,})"),
-        ("Docker login", r"\"auth\"\s*:\s*\"([A-Za-z0-9+/=]{12,})\""),
-        ("secret in XML", rf"(?i)<key>{_NAME}</key>\s*<string>([^<]{{8,}})</string>"),
-        ("secret in XML", r"(?i)<(?:password|passphrase|privateKey)>([^<]{4,})</"),
-        ("secret in a variable",
-         rf"(?i)(?<![\w.\-]){_NAME}[\"']?[ \t]*[:=][ \t]*[\"']?([^\s\"'`,;]{{8,}})"),
+        (KEY, r"(?P<v>-----BEGIN [A-Z ]{0,40}PRIVATE KEY(?: BLOCK)?-----)"),
+        ("GitHub token", r"\b(?P<v>gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,})"),
+        ("GitLab token", r"\b(?P<v>glpat-[\w\-]{20,})"),
+        ("Slack token", r"\b(?P<v>xox[abeoprs]-[\w\-]{10,})"),
+        ("Anthropic key", r"\b(?P<v>sk-ant-[\w\-]{20,})"),
+        ("OpenAI key", r"\b(?P<v>sk-(?:proj-|svcacct-)?[A-Za-z0-9_\-]{32,})"),
+        ("AWS key id", r"\b(?P<v>(?:AKIA|ASIA)[A-Z0-9]{16})\b"),
+        ("Google key", r"\b(?P<v>AIza[\w\-]{35}|ya29\.[\w\-]{20,})"),
+        ("Atlassian token", r"\b(?P<v>AT(?:ATT|BB|CTT)[\w\-=]{20,})"),
+        ("npm token", r"\b(?P<v>npm_[A-Za-z0-9]{36})\b"),
+        ("PyPI token", r"\b(?P<v>pypi-[\w\-]{40,})"),
+        ("Hugging Face token", r"\b(?P<v>hf_[A-Za-z0-9]{30,})"),
+        (URL, r"(?<![a-z0-9+.\-])[a-z][a-z0-9+.\-]{0,20}://[^\s/:@'\"]{0,200}"
+              r":(?P<v>[^\s/@'\"]{1,500})@"),
+        ("token in a URL", r"(?<![a-z0-9+.\-])[a-z][a-z0-9+.\-]{0,20}://"
+                           r"(?P<v>[^\s/:@'\"]{20,500})(?::[^\s/@'\"]{0,20})?@"),
+        (HEADER, r"(?i)\bauthorization[\"']?[ \t]{0,9}[:=][ \t]{0,9}[\"']?"
+                 r"(?:bearer|basic|token)[ \t]{1,9}(?P<v>[^\s\"']{8,500})"),
+        ("Docker login", r"\"auth\"\s{0,9}:\s{0,99}\"(?P<v>[A-Za-z0-9+/=]{12,2000})\""),
+        (XML, r"(?i)<key>(?P<name>[^<\n]{1,128})</key>\s{0,200}<string>(?P<v>[^<]{8,2000})<"),
+        (XML, r"(?i)<(?:password|passphrase|privateKey)>(?P<v>[^<]{4,2000})</"),
+        # The value is only looked at, not consumed: `url=https://h?api_key=…` has two names.
+        (VARIABLE, r"(?<![\w.\-])(?P<name>[\w.\-]{1,128})[\"']?[ \t]{0,20}[:=][ \t]{0,20}"
+                   r"[\"']?(?=(?P<v>[^\s\"'`,;&]{8,200}))"),
     ))
-_NETRC = re.compile(r"\bpassword[ \t]+(\S+)")
-# Checked by _looks_secret; the others have a shape of their own.
-_GUESSED = frozenset({"secret in a variable", "password in a URL", "Authorization header",
-                      "secret in XML", "password in .netrc"})
+_IN_NETRC = re.compile(r"\bpassword[ \t]{1,20}(?P<v>\S{1,500})")
+# Told from a reference or a placeholder by _looks_secret; the others have a shape of their own.
+_GUESSED = frozenset({VARIABLE, XML, URL, "token in a URL", HEADER, NETRC})
 _PLACEHOLDER = re.compile(r"(?i)example|placeholder|changeme|your[_-]|x{4}|\*{3}|dummy")
-# A name that says where a secret is, not what it is.
-_POINTER = re.compile(r"(?i)[_-](?:url|uri|file|path|dir|name|id|type)[\"']?[ \t]*[:=]")
+_PATH = re.compile(r"/(?:etc|usr|var|opt|tmp|private|home|root|run|srv|mnt|dev|bin|Users|Library"
+                   r"|Applications|System|Volumes)/|\.{0,2}/[\w.\-]+/[\w.\-]+/|\.{1,2}/|~")
+_VERSION = re.compile(r"[\^~<>=v]{0,3}\d+\.\d+\.\d+")
+_FILLER = "\0"  # stands where a value tok knows was: no pattern may report it again
 
 
 @dataclass(frozen=True)
@@ -81,21 +96,25 @@ class Finding:
 class Report:
     findings: list[Finding]
     files: int
-    unreadable: list[str]  # files that could not be read
-    locked: list[str]  # tokens whose value could not be read, so not looked for
+    unreadable: list[str]  # files and directories that were not looked into
+    locked: list[str]  # tokens with a value that could not be read, so not looked for
 
 
 def default_files() -> list[Path]:
     home = Path.home()
-    files = [expose.zshrc_path(), *migrate.gitconfig_files()]
+    zshrc = expose.zshrc_path()
+    out: list[Path] = []
+    for path in (zshrc, *(zshrc.with_name(n) for n in _ZSH), *(home / n for n in _ZSH),
+                 *migrate.gitconfig_files()):
+        out += [path, *sorted(path.parent.glob(f"{path.name}.bak-*"))]
     for place in _PLACES:
-        files += sorted(home.glob(place))
-    return files
+        out += sorted(home.glob(place))
+    return [path for path in out if path.is_file()]
 
 
-def walk(root: Path) -> Iterator[Path]:
+def walk(root: Path, failed: Callable[[OSError], None]) -> Iterator[Path]:
     """Files of a tree without dependencies, build output and, of .git, all but its config."""
-    for folder, dirs, names in os.walk(root):
+    for folder, dirs, names in os.walk(root, onerror=failed):
         here = Path(folder)
         if here.name == ".git":
             dirs[:] = []
@@ -106,61 +125,82 @@ def walk(root: Path) -> Iterator[Path]:
             try:
                 if path.is_file() and path.stat().st_size <= _WALK_LIMIT:
                     yield path
-            except OSError:
-                continue
+            except OSError as e:
+                failed(e)
 
 
 def _looks_secret(kind: str, value: str) -> bool:
+    if _FILLER in value:
+        return False
     if kind not in _GUESSED:
         return True
-    if value[0] in "$<{~/(%" or "$(" in value or "${" in value or "(" in value \
-            or "://" in value or _PLACEHOLDER.search(value):
+    if value[0] in "$<{(%" or any(part in value for part in ("$(", "${", "(", "://")) \
+            or _PLACEHOLDER.search(value):
         return False
-    if kind != "secret in a variable":
+    if kind not in (VARIABLE, "token in a URL"):
         return True
-    # A guess by the variable's name: ask for letters and digits, else every
+    # A guess by a name or a length: ask for letters and digits, else every
     # `token = something` in a program would be one.
-    return bool(re.search(r"\d", value) and re.search(r"[A-Za-z]", value))
+    return bool(re.search(r"\d", value) and re.search(r"[A-Za-z]", value)
+                and not _PATH.match(value) and not _VERSION.match(value))
 
 
 def _guess(name: str, text: str) -> list[tuple[int, str]]:
     """(offset, kind) of everything in `text` that looks like a secret."""
     patterns = list(_PATTERNS)
     if name in (".netrc", "_netrc"):
-        patterns.append(("password in .netrc", _NETRC))
-    taken: list[tuple[int, int]] = []
+        patterns.append((NETRC, _IN_NETRC))
+    taken = bytearray(len(text))
     out = []
     for kind, pattern in patterns:
         for m in pattern.finditer(text):
-            start, end = m.span(1)
-            if any(start < b and a < end for a, b in taken):
+            named = m.groupdict().get("name")
+            if named is not None and (not _SECRET_NAME.search(named) or _POINTER.search(named)):
                 continue
-            if kind == "secret in a variable" and _POINTER.search(text[m.start():start]):
+            start, end = m.span("v")
+            if 1 in taken[start:end] or not _looks_secret(kind, m["v"]):
                 continue
-            if _looks_secret(kind, m.group(1)):
-                taken.append((start, end))
-                out.append((m.start(), kind))
+            taken[start:end] = b"\1" * (end - start)
+            out.append((m.start(), kind))
     return out
+
+
+def _lines(data: str | bytes) -> Callable[[int], int]:
+    """Offset -> line number."""
+    newline = "\n" if isinstance(data, str) else b"\n"
+    ends = [m.start() for m in re.finditer(newline, data)]  # type: ignore[call-overload]
+    return lambda at: bisect_left(ends, at) + 1
 
 
 def scan_text(path: Path, data: bytes, known: Iterable[leaks.Known],
               managed: frozenset[str] = frozenset()) -> list[Finding]:
     """`managed`: tokens whose value belongs in this file (tok writes it there)."""
-    found = []
-    for k in known:
-        for form in k.forms:
-            at = data.find(form)
-            while at >= 0:
-                if k.token not in managed:
-                    kind = f"{'an old' if k.old else 'the'} value of {k.token}"
-                    found.append(Finding(path, data.count(b"\n", 0, at) + 1, kind, k.token))
-                # Blanked, so that no pattern reports it a second time.
-                data = data[:at] + b" " * len(form) + data[at + len(form):]
-                at = data.find(form, at + len(form))
+    found = set()
+    line = _lines(data)
+    # Longest first: one value may be a part of another.
+    forms = sorted(((form, k) for k in known for form in k.forms), key=lambda f: -len(f[0]))
+    headers = set()
+    for form, k in forms:
+        if form not in data:
+            continue
+        for m in re.finditer(re.escape(form), data):
+            at = m.start()
+            if k.key:  # one finding per copy of the key, at its first line
+                at = max(data.rfind(b"-----BEGIN ", 0, at), 0)
+                headers.add(at)
+            if not managed & (k.tokens | {k.token}):
+                kind = f"{'an old' if k.old else 'the'} value of {k.token}"
+                found.add(Finding(path, line(at), kind, k.token))
+        data = data.replace(form, _FILLER.encode() * len(form))
+    if headers:  # nor is the "private key" of the patterns a second finding
+        blank = bytearray(data)
+        for at in headers:
+            blank[at:at + 11] = _FILLER.encode() * len(blank[at:at + 11])
+        data = bytes(blank)
     text = data.decode("utf-8", "replace")
-    found += [Finding(path, text.count("\n", 0, at) + 1, kind)
-              for at, kind in _guess(path.name, text)]
-    return sorted(set(found), key=lambda f: (f.line, f.kind))
+    line = _lines(text)
+    found |= {Finding(path, line(at), kind) for at, kind in _guess(path.name, text)}
+    return sorted(found, key=lambda f: (f.line, f.kind))
 
 
 def _managed(ctx: Ctx) -> dict[Path, frozenset[str]]:
@@ -170,7 +210,10 @@ def _managed(ctx: Ctx) -> dict[Path, frozenset[str]]:
         for ref in spec.expose:
             target = ref.args.get("target")
             if isinstance(target, str) and target:
-                path = Path(target).expanduser().resolve()
+                try:
+                    path = Path(target).expanduser().resolve()
+                except (RuntimeError, OSError, ValueError):  # ~nobody, a symlink loop, a NUL
+                    continue
                 out[path] = out.get(path, frozenset()) | {name}
     return out
 
@@ -183,16 +226,23 @@ def run(ctx: Ctx, paths: list[Path]) -> Report:
     findings: list[Finding] = []
     unreadable: list[str] = []
     seen: set[Path] = set()
-    files = (f for p in paths for f in (walk(p) if p.is_dir() else [p])) if paths \
+
+    def failed(e: OSError) -> None:
+        unreadable.append(str(e.filename))
+
+    files = (f for p in paths for f in (walk(p, failed) if p.is_dir() else [p])) if paths \
         else iter(default_files())
     for path in files:
-        real = path.resolve()
-        if real in seen or root in real.parents or (not paths and not path.is_file()):
-            continue
-        seen.add(real)
         try:
+            real = path.resolve()
+            if real in seen or root in real.parents:
+                continue
+            seen.add(real)
+            if path.stat().st_size > _FILE_LIMIT:
+                unreadable.append(f"{path} (over {_FILE_LIMIT // 1_000_000} MB)")
+                continue
             data = path.read_bytes()
-        except OSError:
+        except (OSError, RuntimeError):
             unreadable.append(str(path))
             continue
         if b"\0" in data[:8192]:

@@ -18,6 +18,8 @@ class Known:
     token: str
     old: bool  # an archived value, not the one in use
     forms: tuple[bytes, ...]  # any of them in a file means the value is there
+    key: bool = False  # a multi-line value, found by single lines of it
+    tokens: frozenset[str] = frozenset()  # every token with this value
 
     def within(self, data: bytes, names: Iterable[str] = ()) -> bool:
         """`names`: token names that do not count (a password may be a word in one)."""
@@ -53,39 +55,42 @@ def _forms(value: str) -> tuple[bytes, ...]:
 @dataclass
 class Values:
     known: list[Known]  # the active ones first
-    unreadable: list[str]  # tokens whose value could not be read
+    unreadable: list[str]  # tokens with a value that could not be read
     short: int  # values below MIN_LENGTH, which nothing looks for
 
 
 def known_values(ctx: Ctx, names: Iterable[str]) -> Values:
     """Every active and archived value (registered for redaction by storage)."""
-    active, archived, unreadable = [], [], []
-    short = 0
-    seen: set[str] = set()
+    unreadable: list[str] = []
+    owners: dict[str, list[tuple[bool, str]]] = {}
     for name in names:
-        try:
-            current = ctx.storage.read(name) if ctx.storage.exists(name) else None
-            old = [ctx.storage.read_version(name, e.id) for e in ctx.storage.versions(name)]
-        except Exception:  # noqa: BLE001 -- a locked vault or a damaged file; the caller tells
+        values, damaged = ctx.storage.every_value(name)
+        if damaged:
             unreadable.append(name)
-            continue
-        for value, is_old in [(current, False), *((v, True) for v in old)]:
-            if value is None or value in seen:
-                continue
-            seen.add(value)
-            if forms := _forms(value):
-                (archived if is_old else active).append(Known(name, is_old, forms))
-            else:
-                short += 1
-    return Values(active + archived, unreadable, short)
+        for value, archived in values:
+            owners.setdefault(value, []).append((archived, name))
+    known, short = [], 0
+    for value, uses in owners.items():
+        old, name = min(uses, key=lambda use: use[0])  # in use somewhere: that one is named
+        if forms := _forms(value):
+            known.append(Known(name, old, forms, len(value.splitlines()) > 1,
+                               frozenset(n for _, n in uses)))
+        else:
+            short += 1
+    return Values(sorted(known, key=lambda k: k.old), unreadable, short)
 
 
-def in_home(ctx: Ctx, known: list[Known]) -> list[tuple[Path, Known]]:
-    """Files of the tok home outside vault/ (the only place for values) that hold one."""
-    found = []
+def in_home(ctx: Ctx, known: list[Known]) -> tuple[list[tuple[Path, Known]], list[Path]]:
+    """Files of the tok home outside vault/ (the only place for values) that hold one, and
+    those that could not be read."""
+    found, unreadable = [], []
     for path in sorted(ctx.home.root.rglob("*")):
         if path.is_symlink() or not path.is_file() or ctx.home.vault_dir in path.parents:
             continue
-        data = path.read_bytes()
+        try:
+            data = path.read_bytes()
+        except OSError:
+            unreadable.append(path)
+            continue
         found += [(path, k) for k in known if k.within(data, ctx.manifest.tokens)]
-    return found
+    return found, unreadable

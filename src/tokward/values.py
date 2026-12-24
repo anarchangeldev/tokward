@@ -7,6 +7,8 @@ import hmac
 import os
 import secrets
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -43,6 +45,24 @@ def fingerprint_for(home: TokHome, kind: str, value: str) -> str:
     return fingerprint(value, _fingerprint_key(home) if kind == "password" else None)
 
 
+class FingerprintKeyMissing(Exception):
+    pass
+
+
+_may_create_key = True
+
+
+@contextmanager
+def read_only() -> Iterator[None]:
+    """For a command that must change nothing: a missing fingerprint key is an error."""
+    global _may_create_key
+    before, _may_create_key = _may_create_key, False
+    try:
+        yield
+    finally:
+        _may_create_key = before
+
+
 def _fingerprint_key(home: TokHome) -> bytes:
     """The key in vault/.fingerprint-key, created (32 random bytes, 0600) on first use; sealed
     when the vault is initialised, so the disk alone gives no guessing oracle."""
@@ -52,7 +72,10 @@ def _fingerprint_key(home: TokHome) -> bytes:
     try:
         return vaultcrypt.read_file(home, path)
     except FileNotFoundError:
-        pass
+        if not _may_create_key:
+            raise FingerprintKeyMissing(
+                "vault/.fingerprint-key is missing; password fingerprints cannot be compared"
+            ) from None
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     key = secrets.token_bytes(32)
     data = vaultcrypt.seal(home, key) if vaultcrypt.initialised(home) else key

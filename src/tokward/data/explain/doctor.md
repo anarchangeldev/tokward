@@ -1,7 +1,7 @@
 # doctor — is everything really connected?
 
 `tok doctor` checks for real, not from what was stored last time, and changes nothing: no
-check result is saved, no file is repaired. It leaves one audit record, because it read
+check result is saved, no file is repaired or created. It leaves one audit record, because it read
 values. Run it after you changed something, or when a tool stops working.
 
 - **setup**: every step of `tok setup`; `-` marks an optional one you did not take

@@ -8,7 +8,7 @@ never the value, and changes nothing.
 It reports
 
 - a value tok manages, with the token's name, also an archived one. A `template` target is
-  left out: that copy is tok's own.
+  left out: that copy is tok's own. Values shorter than 8 characters are not looked for.
 - something that looks like a secret: a known token format, a password in a URL, a private
   key, an Authorization header, a variable named like a token with a literal value.
 
@@ -23,4 +23,5 @@ What to do with a finding:
 3. delete the old line, and the backup files that hold it
 4. rotate it: `tok set NAME`. It was readable by every program you ran.
 
-Exit code: 0 nothing found, 1 something found.
+Exit code: 0 nothing found, 1 something found, 2 nothing found but some file or value could
+not be read (named on stderr and in --json).

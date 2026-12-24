@@ -6,15 +6,15 @@ every other command, nothing in the tok home is repaired on the way.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 
-from tokward import backup, expose, leaks, redact, setup
+from tokward import backup, expose, leaks, setup
 from tokward.context import Ctx
 from tokward.paths import display
-from tokward.plugins import PluginNotFound, PluginResult
+from tokward.plugins import PluginResult
 from tokward.state import StateCorrupt
 
 OK, PROBLEM, UNKNOWN, INFO = "ok", "problem", "unknown", "info"
@@ -30,6 +30,14 @@ class Item:
     fix: str | None = None
 
 
+def guarded(area: str, name: str, look: Callable[[], Iterable[Item]]) -> Iterator[Item]:
+    """The items of `look`; an error becomes one more, so the rest is still reported."""
+    try:
+        yield from look()
+    except Exception as e:  # noqa: BLE001 -- a broken home is what doctor is for
+        yield Item(area, name, PROBLEM, f"cannot look: {e or type(e).__name__}")
+
+
 def setup_items(ctx: Ctx) -> Iterator[Item]:
     for step in setup.STEPS:
         if not step.ask:
@@ -39,7 +47,7 @@ def setup_items(ctx: Ctx) -> Iterator[Item]:
             if not done:
                 plan = step.plan(ctx)
         except Exception as e:  # noqa: BLE001 -- e.g. unreadable state; the step is not fine
-            done, plan = False, redact.redact(f"cannot tell: {e}")
+            done, plan = False, f"cannot tell: {e}"
         if done:
             yield Item("setup", step.id, OK, step.title)
             continue
@@ -66,8 +74,8 @@ def live_checks(ctx: Ctx, names: list[str]) -> dict[str, PluginResult]:
         assert ref is not None
         try:
             return ctx.runner.run("check", ref, "check", token=name, value=values[name])
-        except PluginNotFound as e:
-            return PluginResult(2, {"message": str(e)}, "")
+        except Exception as e:  # noqa: BLE001 -- one broken check must not hide the others
+            return PluginResult(2, {"message": str(e) or type(e).__name__}, "")
 
     with ThreadPoolExecutor(_AT_ONCE) as pool:
         results.update(zip(values, pool.map(one, values)))
@@ -111,14 +119,15 @@ def backup_item(ctx: Ctx, now: datetime) -> Item:
 
 def leak_items(ctx: Ctx) -> Iterator[Item]:
     values = leaks.known_values(ctx, ctx.manifest.tokens)
-    found = leaks.in_home(ctx, values.known)
+    found, unreadable = leaks.in_home(ctx, values.known)
     for path, k in found:
         yield Item("leaks", str(path.relative_to(ctx.home.root)), PROBLEM,
                    f"holds {'an old' if k.old else 'the'} value of {k.token}",
                    f"remove the value from {display(path)}, then tok set {k.token} with a new one")
-    if values.unreadable:
+    missed = values.unreadable + [str(p.relative_to(ctx.home.root)) for p in unreadable]
+    if missed:
         yield Item("leaks", "tok files", UNKNOWN,
-                   "not looked for, value unreadable: " + ", ".join(values.unreadable))
+                   "not everything was looked at, unreadable: " + ", ".join(missed))
     elif not found:
         note = f" ({values.short} too short to look for)" if values.short else ""
         yield Item("leaks", "tok files", OK, "no token value outside vault/" + note)

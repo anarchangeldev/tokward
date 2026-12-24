@@ -167,6 +167,26 @@ class PlainStorage:
         entries.sort(key=lambda e: (e.ts, _suffix(e.id)), reverse=True)
         return entries
 
+    def every_value(self, name: str) -> tuple[list[tuple[str, bool]], int]:
+        """(value, whether it is archived) of every file that holds one, the active first, and
+        how many files could not be read."""
+        files = [(self._home.token_file(name), False), (self._home.staging_file(name), False)]
+        directory = self._home.archive_dir(name)
+        if directory.is_dir():
+            files += [(p, True) for p in sorted(directory.glob("*.tkn"))]
+        out, damaged = [], 0
+        for path, archived in files:
+            try:
+                value = self._read(path)
+            except FileNotFoundError:
+                continue
+            except Exception:  # noqa: BLE001 -- locked vault, other key, not UTF-8, permissions
+                damaged += 1
+                continue
+            redact.register(value)
+            out.append((value, archived))
+        return out, damaged
+
     def read_version(self, name: str, ref: str) -> str:
         entries = self.versions(name)
         # The ref may be a pasted secret: only echo it when it looks like an id or hex prefix.

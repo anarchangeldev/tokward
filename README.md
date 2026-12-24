@@ -1327,7 +1327,8 @@ tok doctor --all
 (archived ones too) and text that looks like a secret. It prints where and of what kind, never
 the value. Without a path it looks through the shell, git and tool configs in your home
 directory; a directory is searched whole, remote URLs in `.git/config` included. The guess can
-be wrong in both directions. Exit 0 nothing found, 1 something found. More: `tok explain scan`.
+be wrong in both directions. Exit 0 nothing found, 1 something found, 2 nothing found but not
+everything could be read. More: `tok explain scan`.
 
 ```bash
 tok scan

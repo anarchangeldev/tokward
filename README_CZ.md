@@ -1306,7 +1306,7 @@ tok doctor --all
 (i archivované), a text, který vypadá jako tajemství. Vypíše místo a druh, nikdy hodnotu. Bez
 cesty projde konfigurace shellu, gitu a nástrojů v domovském adresáři; adresář prohledá celý,
 včetně remote URL v `.git/config`. Odhad se může splést oběma směry. Exit 0 nic nenašel, 1 něco
-našel. Víc: `tok explain scan`.
+našel, 2 nic nenašel, ale něco nešlo přečíst. Víc: `tok explain scan`.
 
 ```bash
 tok scan
