@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `tok doctor`: checks setup, every token with its provider, every expose, the audit log and the
+  backup for real, looks for token values in tok's own files outside `vault/`, and changes nothing
+  (tok explain doctor).
+- `tok scan [PATH...]`: finds tokens written straight into shell, git and tool configs or into a
+  directory, remote URLs included, without printing them (tok explain scan).
 - Fix: git variables exported by a hook, an IDE or a script (`GIT_CONFIG`, `GIT_ALLOW_PROTOCOL`,
   `GIT_TRACE_CURL` and others) no longer break the `git-ls-remote` check and the `git-helper`
   expose, and cannot make git write the checked token to a trace file.

@@ -1070,6 +1070,8 @@ svc_api` (čekejte zamítnutí). Podrobnosti:
 | `tok login --url URL [NAME]`   | ne           | přihlásí agenta na web (Chrome)                 |
 | `tok check [NAME]`             | ne           | spustí checky hned, uloží výsledky              |
 | `tok status [NAME]`            | ne           | tokeny, všechny expose, co dělat                |
+| `tok doctor`                   | ne           | živě ověří všechna napojení, nic nemění         |
+| `tok scan [PATH...]`           | ne           | najde tokeny zapsané přímo v konfiguracích      |
 | `tok expose add/apply/remove`  | ne           | správa expose                                   |
 | `tok expose confirm`           | ne           | potvrzení ručních míst                          |
 | `tok backup [--to DIR]`        | ne           | šifrovaná záloha do složky, i denně             |
@@ -1288,6 +1290,27 @@ s exit 0; pro exit kód použijte `tok check`.
 ```bash
 tok status
 tok status svc_api --json
+```
+
+**`tok doctor`** — všechno ověří doopravdy a nic nezmění: nastavení, každý token u jeho
+poskytovatele, každý expose, audit log, stáří zálohy a to, jestli soubor toku mimo `vault/`
+neobsahuje hodnotu tokenu. Exit 0 vše v pořádku, 1 problémy, 2 něco nešlo ověřit. Vypisuje jen
+problémy; `--all` vypíše každý token a expose. Víc: `tok explain doctor`.
+
+```bash
+tok doctor
+tok doctor --all
+```
+
+**`tok scan`** — najde tokeny zapsané přímo v konfiguracích: hodnoty, které `tok` spravuje
+(i archivované), a text, který vypadá jako tajemství. Vypíše místo a druh, nikdy hodnotu. Bez
+cesty projde konfigurace shellu, gitu a nástrojů v domovském adresáři; adresář prohledá celý,
+včetně remote URL v `.git/config`. Odhad se může splést oběma směry. Exit 0 nic nenašel, 1 něco
+našel. Víc: `tok explain scan`.
+
+```bash
+tok scan
+tok scan ~/work --json
 ```
 
 **`tok expose add NAME PLUGIN KEY=VALUE...`** zapíše expose do `tokens.toml` a aplikuje ho.
@@ -1618,9 +1641,6 @@ Zatím není hotové, zhruba podle priority. Nic z toho není slib termínu.
   - audit log, do kterého smí zapisovat jen `tok`.
 - Automatická rotace přes pluginy (API poskytovatele, skript, CLI, OAuth refresh).
 - Zneplatnění starého tokenu u poskytovatele jako samostatný, potvrzený krok.
-- `tok doctor`: živá kontrola všech napojení bez jakékoli změny.
-- `tok scan`: najde natvrdo zapsané tokeny v remote URL, `~/.zshrc` a konfiguracích.
-- Kontrola úniku, která projde stav, logy a audit, jestli neobsahují hodnotu tokenu.
 - Další `check` pluginy pro běžné služby.
 - Další storage backendy: 1Password (`op`), macOS Keychain.
 - Obecné joby: libovolný plugin s vlastním plánem a řetězem notifikací `on_fail`.

@@ -16,6 +16,8 @@ What you do day to day:
 - `tok add NAME`                    register a token (value from a hidden prompt)
 - `tok expose add NAME PLUGIN ...`  tell tok where the token is used
 - `tok status`                      every token and every place, with what to do
+- `tok doctor`                      check all of it for real, change nothing
+- `tok scan`                        find tokens still written in config files
 - `tok run NAME -- CMD`             give a token to one command only (a long-running app
                                     calls `tok get` itself: tok explain apps)
 - `tok set NAME`                    put in a new value (a rotation)

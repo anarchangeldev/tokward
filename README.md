@@ -1088,6 +1088,8 @@ the value and gives the agent only `***`.
 | `tok login --url URL [NAME]`   | no             | sign an agent in to a web page (Chrome)      |
 | `tok check [NAME]`             | no             | run checks now, store the results            |
 | `tok status [NAME]`            | no             | tokens, every expose, what to do             |
+| `tok doctor`                   | no             | check every connection live, change nothing  |
+| `tok scan [PATH...]`           | no             | find tokens written into config files        |
 | `tok expose add/apply/remove`  | no             | manage exposes                               |
 | `tok expose confirm`           | no             | confirm manual places                        |
 | `tok backup [--to DIR]`        | no             | encrypted backup into a folder, also daily   |
@@ -1309,6 +1311,27 @@ zsh startup file loads, and "what to do". Exits 0; use `tok check` for an exit c
 ```bash
 tok status
 tok status svc_api --json
+```
+
+**`tok doctor`** — checks everything for real and changes nothing: setup, every token with its
+provider, every expose, the audit log, the age of the backup, and whether a file of tok outside
+`vault/` holds a token value. Exit 0 all fine, 1 problems, 2 something could not be verified.
+It lists only problems; `--all` lists every token and expose. More: `tok explain doctor`.
+
+```bash
+tok doctor
+tok doctor --all
+```
+
+**`tok scan`** — finds tokens written straight into config files: values `tok` manages
+(archived ones too) and text that looks like a secret. It prints where and of what kind, never
+the value. Without a path it looks through the shell, git and tool configs in your home
+directory; a directory is searched whole, remote URLs in `.git/config` included. The guess can
+be wrong in both directions. Exit 0 nothing found, 1 something found. More: `tok explain scan`.
+
+```bash
+tok scan
+tok scan ~/work --json
 ```
 
 **`tok expose add NAME PLUGIN KEY=VALUE...`** writes the expose into `tokens.toml` and
@@ -1647,9 +1670,6 @@ Not there yet, roughly in order of priority. Nothing here is a promise of a date
   - an audit log that only `tok` can append to.
 - Automatic rotation through plugins (provider API, script, CLI, OAuth refresh).
 - Revoking the old token at the provider as a separate, confirmed step.
-- `tok doctor`: live check of every connection without changing anything.
-- `tok scan`: find hardcoded tokens in remote URLs, `~/.zshrc` and configs.
-- A leak check that goes through state, logs and audit for token values.
 - More `check` plugins for common services.
 - More storage backends: 1Password (`op`), macOS Keychain.
 - General jobs: any plugin on its own schedule with an `on_fail` notification chain.

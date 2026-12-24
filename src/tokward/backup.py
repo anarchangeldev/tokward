@@ -370,7 +370,7 @@ def due(ctx: Ctx, now: datetime) -> tuple[str, str] | None:
     good again: no backup for KEEP_QUIET_DAYS (or never one), or one with something missing."""
     if ctx.settings.backup_dir is None:
         return None
-    last = _last_ok(ctx, now)
+    last = last_ok(ctx, now)
     if last == now.date():
         return None
     try:
@@ -391,7 +391,7 @@ def warned(ctx: Ctx, kind: str) -> None:
     _save_state(ctx, warned=kind)
 
 
-def _last_ok(ctx: Ctx, now: datetime) -> date | None:
+def last_ok(ctx: Ctx, now: datetime) -> date | None:
     try:
         raw = _state(ctx)["last_ok"]
         return datetime.fromisoformat(raw).astimezone(now.tzinfo).date()
