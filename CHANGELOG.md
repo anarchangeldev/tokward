@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fix: git variables exported by a hook, an IDE or a script (`GIT_CONFIG`, `GIT_ALLOW_PROTOCOL`,
+  `GIT_TRACE_CURL` and others) no longer break the `git-ls-remote` check and the `git-helper`
+  expose, and cannot make git write the checked token to a trace file.
+
 ## 1.2.0 — 2026-12-24
 
 - `tok backup --to DIR`: the whole tok home in one encrypted file in a folder you choose, now and

@@ -18,15 +18,13 @@ import subprocess
 import sys
 import tempfile
 
+from tokward import gitenv
 from tokward.builtin import _contract
 
 _ASKPASS = """#!/bin/sh
 case "$1" in Username*) printf '%s' "$TOK_GIT_USER";; *) printf '%s' "$TOK_GIT_PASS";; esac
 """
 _AUTH_FAILED = re.compile(r"Authentication failed|Invalid username or password|The requested URL returned error: 40[13]")
-_STRIP_ENV = re.compile(
-    r"^(GIT_DIR|GIT_WORK_TREE|GIT_CONFIG|GIT_CONFIG_COUNT|GIT_CONFIG_PARAMETERS"
-    r"|GIT_CONFIG_(KEY|VALUE)_\d+)$")
 _GIT_TIMEOUT = 25  # below the runner's default hard limit, so cleanup in `finally` still runs
 
 
@@ -46,7 +44,7 @@ def main() -> None:
         with os.fdopen(fd, "w") as f:
             f.write(_ASKPASS)
         env = {
-            **{k: v for k, v in os.environ.items() if not _STRIP_ENV.match(k)},
+            **gitenv.clean(),
             "LC_ALL": "C",
             "LANG": "C",
             "GIT_CONFIG_GLOBAL": "/dev/null",

@@ -15,7 +15,7 @@ import sys
 from importlib import resources
 from pathlib import Path
 
-from tokward import vaultcrypt
+from tokward import gitenv, vaultcrypt
 from tokward.atomic import atomic_write
 from tokward.builtin import _contract
 from tokward.expose import GitHostConflict, private_dirs, regenerate_git_hosts, skip_key
@@ -25,7 +25,8 @@ from tokward.paths import TokHome
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "config", "--global", *args], capture_output=True, text=True)
+    return subprocess.run(["git", "config", "--global", *args], env=gitenv.clean(),
+                          capture_output=True, text=True)
 
 
 def _get_all(key: str) -> list[str]:

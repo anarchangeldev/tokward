@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from tokward import expose, jobs
+from tokward import expose, gitenv, jobs
 from tokward.manifest import Manifest, ManifestError
 from tokward.paths import LegacyHome, TokHome, default_root, display, legacy_root
 from tokward.settings import Settings, SettingsError
@@ -434,7 +434,7 @@ def _write_note(target: Path, old: Path, home: TokHome) -> None:
 def _git_file(path: Path, *args: str) -> subprocess.CompletedProcess | None:
     try:
         return subprocess.run(["git", "config", "--file", str(path), *args], check=False,
-                              capture_output=True, text=True)
+                              env=gitenv.clean(), capture_output=True, text=True)
     except OSError:  # no git: nothing can point at the helper
         return None
 
@@ -642,7 +642,8 @@ def foreign_references(home: TokHome, roots: list[Path]) -> list[str]:
     out: list[str] = []
     try:
         proc = subprocess.run(["git", "config", "--global", "--includes", "--list",
-                               "--show-origin"], check=False, capture_output=True, text=True)
+                               "--show-origin"], check=False, env=gitenv.clean(),
+                              capture_output=True, text=True)
         listing = proc.stdout.splitlines() if proc.returncode == 0 else []
     except OSError:
         listing = []
