@@ -626,7 +626,7 @@ def test_an_old_backup_that_cannot_be_deleted_is_no_failure(cli, vault, tmp_path
 
     monkeypatch.setattr(Path, "unlink", unlink)
     assert backup.due(Ctx.load(), now) is None
-    assert backup._last_ok(Ctx.load(), now) == now.date()
+    assert backup.last_ok(Ctx.load(), now) == now.date()
 
 
 def test_a_folder_inside_a_linked_config_is_refused(cli, vault, tmp_path):
