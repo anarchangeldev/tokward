@@ -2226,6 +2226,9 @@ def status(
     verify = glob.get("audit_verify")
     verify = verify if isinstance(verify, dict) else None
     hints = [h for t in tokens for h in t["hints"]]
+    shell = expose.shell_hint(ctx.home, (ctx.manifest.tokens[n] for n in names))
+    if shell is not None:
+        hints.append(shell)
     if verify is not None and verify.get("ok") is False:
         hints.append("tok audit verify (the audit log failed its last verification)")
     if as_json:

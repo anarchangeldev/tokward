@@ -5,6 +5,8 @@
 - Fix: git variables exported by a hook, an IDE or a script (`GIT_CONFIG`, `GIT_ALLOW_PROTOCOL`,
   `GIT_TRACE_CURL` and others) no longer break the `git-ls-remote` check and the `git-helper`
   expose, and cannot make git write the checked token to a trace file.
+- `tok status` tells when a token has an `env-file` expose but no zsh startup file loads
+  `env.zsh`.
 
 ## 1.2.0 — 2026-12-24
 

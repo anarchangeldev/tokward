@@ -1281,7 +1281,8 @@ svc_demo  valid         HTTP 200
 svc_ci    unverifiable  request failed (network, VPN or DNS)
 ```
 
-**`tok status`** — vypíše i rozběhnuté rotace, selhané ověření auditu a „what to do“. Končí
+**`tok status`** — vypíše i rozběhnuté rotace, selhané ověření auditu, `env.zsh`, který žádný
+startovací soubor zsh nenačítá, a „what to do“. Končí
 s exit 0; pro exit kód použijte `tok check`.
 
 ```bash
@@ -1624,7 +1625,6 @@ Zatím není hotové, zhruba podle priority. Nic z toho není slib termínu.
 - Další storage backendy: 1Password (`op`), macOS Keychain.
 - Obecné joby: libovolný plugin s vlastním plánem a řetězem notifikací `on_fail`.
 - `template` s inline regexem, pro úpravu jednoho řádku cizího souboru bez šablony.
-- `tok status` ověří, že `~/.zshrc` načítá `env.zsh`.
 - TUI.
 - Podpora Linuxu (schránka, `notify-send`, systemd user timer, `env.zsh` pro bash).
 

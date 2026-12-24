@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 import re
 import shlex
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from importlib import resources
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from tokward.atomic import atomic_write
 from tokward.integrations import python_path
-from tokward.manifest import Manifest, PluginRef, expose_id
+from tokward.manifest import Manifest, PluginRef, TokenSpec, expose_id
 from tokward import vaultcrypt
 from tokward.paths import TokHome
 from tokward.plugins import PluginNotFound, PluginResult
@@ -240,13 +240,30 @@ def zshrc_mentions(path: Path) -> bool:
 
     Shared by the env-file plugin (which only reports) and `tok setup` (which adds the line).
     """
+    return _mentions(zshrc_path(), path)
+
+
+def _mentions(file: Path, path: Path) -> bool:
     try:
         # surrogateescape: a zshrc with non-UTF-8 bytes must still be searchable, or setup
         # would append another source line on every run.
-        text = _active_text(zshrc_path().read_bytes().decode("utf-8", "surrogateescape"))
+        text = _active_text(file.read_bytes().decode("utf-8", "surrogateescape"))
     except OSError:
         return False
     return any(form in text for form in spellings(path))
+
+
+def shell_hint(home: TokHome, specs: Iterable[TokenSpec]) -> str | None:
+    """What to do when a token goes to the shell but no zsh startup file loads env.zsh."""
+    if not any(ref.plugin == ENV_FILE for spec in specs if not spec.retired
+               for ref in spec.expose):
+        return None
+    zshrc = zshrc_path()
+    files = [zshrc, *(zshrc.with_name(n) for n in (".zshenv", ".zprofile", ".zlogin"))]
+    if any(_mentions(file, home.env_zsh) for file in files):
+        return None
+    return (f"tok setup --only shell ({zshrc} does not load env.zsh, so new shells get no "
+            "tokens)")
 
 
 class SshConfigError(ValueError):

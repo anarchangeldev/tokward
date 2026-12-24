@@ -1303,8 +1303,8 @@ svc_demo  valid         HTTP 200
 svc_ci    unverifiable  request failed (network, VPN or DNS)
 ```
 
-**`tok status`** — also lists pending rotations, a failed audit verification and "what to
-do". Exits 0; use `tok check` for an exit code.
+**`tok status`** — also lists pending rotations, a failed audit verification, an `env.zsh` no
+zsh startup file loads, and "what to do". Exits 0; use `tok check` for an exit code.
 
 ```bash
 tok status
@@ -1654,7 +1654,6 @@ Not there yet, roughly in order of priority. Nothing here is a promise of a date
 - More storage backends: 1Password (`op`), macOS Keychain.
 - General jobs: any plugin on its own schedule with an `on_fail` notification chain.
 - `template` with an inline regex, for editing one line of a foreign file without a template.
-- `tok status` checks that `~/.zshrc` sources `env.zsh`.
 - A TUI.
 - Linux support (clipboard, `notify-send`, systemd user timer, bash `env.zsh`).
 
