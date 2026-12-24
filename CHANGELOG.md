@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 — 2026-12-24
 
 - `tok doctor`: checks setup, every token with its provider, every expose, the audit log and the
   backup for real, looks for token values in tok's own files outside `vault/`, and changes nothing
