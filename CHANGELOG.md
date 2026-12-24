@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-12-24
 
 - `tok backup --to DIR`: the whole tok home in one encrypted file in a folder you choose, now and
   then daily (the last 14 days stay, `[backup]` in settings.toml). `tok export FILE` writes the same

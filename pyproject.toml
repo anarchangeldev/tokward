@@ -1,6 +1,6 @@
 [project]
 name = "tokward"
-version = "1.1.2"
+version = "1.2.0"
 description = "Keep each secret token in one file and track where it is used."
 requires-python = ">=3.12"
 license = "Apache-2.0"
